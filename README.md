@@ -48,8 +48,8 @@ Meanwhile, the real danger isn't billing—it's **stockouts and dead stock**:
 
 ```bash
 # Clone the repository
-git clone https://github.com/yashraj-rastogi/HackFest.git
-cd HackFest
+git clone https://github.com/yashraj-rastogi/muneemji.git
+cd muneemji
 
 # Install dependencies
 npm install
