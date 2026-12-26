@@ -29,3 +29,11 @@ test.each([[400,'API_KEY_INVALID','invalid_key'],[403,'API_KEY_SERVICE_BLOCKED',
     expect(JSON.stringify(result)).not.toContain('private');
     if(status===403) expect(request).toHaveBeenCalledTimes(1);
   });
+
+test('image requests have a separate bounded deadline', async()=>{
+  setup().mockResolvedValueOnce(success());
+  vi.stubEnv('GEMMA_IMAGE_TIMEOUT_MS','90000');
+  const deadlines=vi.spyOn(globalThis,'setTimeout');
+  await callGeminiApi(BillExtractSchema,'read','YWJj');
+  expect(deadlines).toHaveBeenCalledWith(expect.any(Function),38000);
+});

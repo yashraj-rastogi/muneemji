@@ -28,7 +28,7 @@ flowchart TD
   G --> H[Save movements and receipt and remove photo atomically]
 ```
 
-A lease prevents simultaneous claims. The completion handler checks the token before writing a result. Cancellation removes local data and cannot retract an upload already sent. An interrupted job can be reclaimed after 60 seconds. Only identical file bytes share an import key. A second photograph of the same paper bill needs human checking. Older metadata-only jobs need recapture.
+A lease prevents simultaneous claims. The completion handler checks the token before writing a result. Cancellation removes local data and cannot retract an upload already sent. An interrupted job can be reclaimed after 90 seconds. Only identical file bytes share an import key. A second photograph of the same paper bill needs human checking. Older metadata-only jobs need recapture.
 
 ## Reproduce the measurements
 

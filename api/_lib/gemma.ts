@@ -98,7 +98,9 @@ export async function callGeminiApi<T>(
 
   const primaryModel = process.env.GEMMA_MODEL?.trim().replace(/^models\//, '') || 'gemma-4-26b-a4b-it';
   const fallbackModel = process.env.GEMMA_FALLBACK_MODEL?.trim().replace(/^models\//, '') || 'gemma-4-31b-it';
-  const timeoutMs = Math.max(1000, Math.min(13000, Number(process.env.GEMMA_TIMEOUT_MS) || 13000));
+  const textTimeout = Math.max(1000, Math.min(13000, Number(process.env.GEMMA_TIMEOUT_MS) || 13000));
+  // Leave headroom for the fallback and response serialization in the 60s image function.
+  const imageTimeout = Math.max(15000, Math.min(38000, Number(process.env.GEMMA_IMAGE_TIMEOUT_MS) || 38000));
 
   const parts: any[] = [{ text: prompt }];
   if (base64Data) {
@@ -123,6 +125,7 @@ export async function callGeminiApi<T>(
   const executeCall = async (model: string): Promise<T> => {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     const controller = new AbortController();
+    const timeoutMs = base64Data ? (model === primaryModel ? imageTimeout : 15000) : textTimeout;
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
