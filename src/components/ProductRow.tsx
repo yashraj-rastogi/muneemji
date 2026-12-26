@@ -37,7 +37,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
   // Derive status
   let status: StatusType = 'inStock';
   if (stockState?.qty === null || stockState?.qty === undefined) {
-    status = 'inStock';
+    status = 'unknown';
   } else if (stockState.qty === 0) {
     status = 'out';
   } else if (stockState.qty <= item.minQty) {

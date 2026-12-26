@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from '../i18n';
 import { inDemo } from '../db/schema';
+import type { CountRow } from '../db/countSheet';
 import type { Backup } from '../db/backup';
 
 export function BackupPanel({welcome=false}:{welcome?:boolean}) {
   const {t} = useTranslation();
+  const [counts,setCounts] = useState<CountRow[]>([]);
   const [preview,setPreview] = useState<Backup>();
   const [message,setMessage] = useState('');
   if (inDemo) return null;
@@ -31,6 +33,29 @@ export function BackupPanel({welcome=false}:{welcome?:boolean}) {
       <button className="flex-1 min-h-14 bg-brand text-white rounded-xl" onClick={()=>download(false)}>{t('backup.json')}</button>
       <button className="flex-1 min-h-14 bg-brand-soft rounded-xl" onClick={()=>download(true)}>CSV</button>
     </div>}
+    {!welcome && <details>
+      <summary className="py-3 font-bold">{t('sheet.title')}</summary>
+      <p>{t('sheet.note')}</p>
+      <input type="file" accept=".csv" className="w-full py-4" aria-label={t('sheet.title')} onChange={async e=>{
+        const file=e.target.files?.[0];
+        e.target.value='';
+        setCounts([]);
+        setMessage('');
+        if (!file) return;
+        try { setCounts(await (await import('../db/countSheet')).readSheet(await file.text())); }
+        catch { setMessage(t('sheet.error')); }
+      }}/>
+      {!!counts.length && <>
+        <ul className="max-h-52 overflow-auto">{counts.map(r=><li key={r.id}>{r.name} · {r.qty} {r.unit}</li>)}</ul>
+        <button className="min-h-14 text-brand-dark font-bold" onClick={async ()=>{
+          try {
+            await (await import('../db/countSheet')).saveSheet(counts);
+            setCounts([]);
+            setMessage(t('action.updateStock')+' ✓');
+          } catch { setMessage(t('sheet.error')); }
+        }}>{t('stock.countNow')} ({counts.length})</button>
+      </>}
+    </details>}
     {welcome && <>
       <input aria-label={t('backup.title')+' JSON'} className="w-full min-h-14 pt-3" type="file" accept=".json" onChange={async e=>{
         const f=e.target.files?.[0];

@@ -210,8 +210,8 @@ export const RecordSale: React.FC = () => {
           initialTab="sale"
           onClose={() => setActiveSheetItem(null)}
           onRecordSale={(item, qty) => handleQuickSale(item, qty)}
-          onRecordStockIn={async (item, qty) => {
-            await recordStockIn(item.id, qty, 'chips');
+          onRecordStockIn={async (item, qty, expiry) => {
+            await recordStockIn(item.id, qty, 'chips', expiry ? {expiry} : undefined);
           }}
           onRecordCount={async (item, qty) => {
             await recordCount(item.id, qty, 'chips');

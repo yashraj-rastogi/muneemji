@@ -2,7 +2,7 @@ import React from 'react';
 import { CheckCircle2, AlertTriangle, XCircle, Clock } from 'lucide-react';
 import { useTranslation } from '../i18n';
 
-export type StatusType = 'inStock' | 'low' | 'out' | 'noMovement';
+export type StatusType = 'unknown' | 'inStock' | 'low' | 'out' | 'noMovement';
 
 interface StatusChipProps {
   status: StatusType;
@@ -14,6 +14,8 @@ export const StatusChip: React.FC<StatusChipProps> = ({ status, label, className
   const { t } = useTranslation();
 
   switch (status) {
+    case 'unknown':
+      return <span className="text-sm font-semibold text-ink-muted">{t('stock.unknown')}</span>;
     case 'inStock':
       return (
         <span

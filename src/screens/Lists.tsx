@@ -544,8 +544,8 @@ export const Lists: React.FC = () => {
           onRecordSale={async (item, qty) => {
             await recordSale(item.id, qty, 'chips');
           }}
-          onRecordStockIn={async (item, qty) => {
-            await recordStockIn(item.id, qty, 'chips');
+          onRecordStockIn={async (item, qty, expiry) => {
+            await recordStockIn(item.id, qty, 'chips', expiry ? {expiry} : undefined);
           }}
           onRecordCount={async (item, qty) => {
             await recordCount(item.id, qty, 'chips');

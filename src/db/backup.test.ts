@@ -22,3 +22,15 @@ test('restore preserves stock history, rejects corrupt data and cannot overwrite
   await expect(restore(backup)).rejects.toThrow('Occupied');
   expect(await db.movements.count()).toBe(3);
 });
+
+test('physical counts reject stale and duplicated rows',async()=>{
+  const {readSheet,saveSheet}=await import('./countSheet');
+  const item=convertCatalogueToItem(getCatalogueForShopType('kirana')[0]);
+  await db.items.put(item);
+  await recordCount(item.id,100);
+  const sheet=csv(await snapshot());
+  await expect(readSheet(sheet+'\n'+sheet.split('\n')[1])).rejects.toThrow();
+  const preview=await readSheet(sheet);
+  await recordSale(item.id,1);
+  await expect(saveSheet(preview)).rejects.toThrow('Changed');
+});
