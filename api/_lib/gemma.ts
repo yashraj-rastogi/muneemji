@@ -51,22 +51,54 @@ export function cleanJsonOutput(raw: string): string {
   return cleaned.trim();
 }
 
-/**
- * Call Google Gemini REST API directly using serverless fetch.
- */
-export async function callGeminiApi(
+const status = {
+  configuration: 503, invalid_key: 503, permission_denied: 503, key_restricted: 503,
+  model_unavailable: 503, request_rejected: 502, rate_limit: 429, timeout: 504,
+  network: 502, provider_unavailable: 503, blocked: 422, truncated: 502,
+  empty_response: 502, invalid_output: 502, unexpected: 500,
+} as const;
+type Code = keyof typeof status;
+
+class ServiceError extends Error {
+  constructor(readonly code: Code) { super(code); }
+}
+
+export function failure(error: unknown) {
+  const code = error instanceof ServiceError ? error.code : 'unexpected';
+  return { status: status[code], code };
+}
+
+async function classify(response: Response): Promise<Code> {
+  const {status: http} = response;
+  if (http === 429) return 'rate_limit';
+  if (http === 404) return 'model_unavailable';
+  if (http === 401) return 'invalid_key';
+  if (http >= 500) return 'provider_unavailable';
+  const body = await response.json().catch(() => null);
+  const details = body?.error?.details;
+  if (Array.isArray(details)) {
+    for (const detail of details) {
+      if (detail?.reason === 'API_KEY_INVALID' || detail?.reason === 'API_KEY_EXPIRED') return 'invalid_key';
+      if (/^API_KEY_.*BLOCKED$/.test(detail?.reason ?? '')) return 'key_restricted';
+    }
+  }
+  return http === 403 ? 'permission_denied' : 'request_rejected';
+}
+
+export async function callGeminiApi<T>(
+  schema: z.ZodType<T>,
   prompt: string,
   base64Data?: string,
   mimeType: string = 'image/jpeg'
-): Promise<string> {
-  const apiKey = process.env.GEMINI_API_KEY;
+): Promise<T> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY environment variable is not configured');
+    throw new ServiceError('configuration');
   }
 
-  const primaryModel = process.env.GEMMA_MODEL || 'gemma-4-26b-a4b-it';
-  const fallbackModel = process.env.GEMMA_FALLBACK_MODEL || 'gemma-4-31b-it';
-  const timeoutMs = Math.min(13000, Number(process.env.GEMMA_TIMEOUT_MS) || 13000);
+  const primaryModel = process.env.GEMMA_MODEL?.trim().replace(/^models\//, '') || 'gemma-4-26b-a4b-it';
+  const fallbackModel = process.env.GEMMA_FALLBACK_MODEL?.trim().replace(/^models\//, '') || 'gemma-4-31b-it';
+  const timeoutMs = Math.max(1000, Math.min(13000, Number(process.env.GEMMA_TIMEOUT_MS) || 13000));
 
   const parts: any[] = [{ text: prompt }];
   if (base64Data) {
@@ -84,11 +116,11 @@ export async function callGeminiApi(
     contents: [{ role: 'user', parts }],
     generationConfig: {
       temperature: 0,
-      maxOutputTokens: 2048,
+      maxOutputTokens: base64Data ? 8192 : 2048,
     },
   };
 
-  const executeCall = async (model: string): Promise<string> => {
+  const executeCall = async (model: string): Promise<T> => {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -104,28 +136,37 @@ export async function callGeminiApi(
         signal: controller.signal,
       });
 
-      if (!response.ok) {
-        throw new Error(`Gemini API error (${response.status})`);
-      }
-
+      if (!response.ok) throw new ServiceError(await classify(response));
       const json = await response.json();
       const candidate = json.candidates?.[0];
-      const textPart = candidate?.content?.parts?.[0]?.text;
-
-      if (!textPart) {
-        throw new Error('Empty response from model');
+      if (json.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY') throw new ServiceError('blocked');
+      if (candidate?.finishReason === 'MAX_TOKENS') throw new ServiceError('truncated');
+      const parts = candidate?.content?.parts;
+      const answer = Array.isArray(parts) ? parts
+        .filter(part => !part?.thought && typeof part?.text === 'string')
+        .map(part => part.text).join('') : '';
+      if (!answer.trim()) throw new ServiceError('empty_response');
+      try {
+        return schema.parse(JSON.parse(cleanJsonOutput(answer)));
+      } catch {
+        throw new ServiceError('invalid_output');
       }
-
-      return textPart;
+    } catch (error) {
+      if (error instanceof ServiceError) throw error;
+      throw new ServiceError(controller.signal.aborted ? 'timeout' : 'network');
     } finally {
       clearTimeout(timeout);
     }
   };
 
-  try {
-    return await executeCall(primaryModel);
-  } catch {
-    console.warn(`Primary model ${primaryModel} failed, trying fallback ${fallbackModel}`);
-    return await executeCall(fallbackModel);
+  for (const model of new Set([primaryModel, fallbackModel])) {
+    try {
+      return await executeCall(model);
+    } catch (error) {
+      const {code} = failure(error);
+      console.warn('gemma.request', { code, attempt: model === primaryModel ? 'primary' : 'fallback' });
+      if (model === fallbackModel || ['invalid_key','permission_denied','key_restricted','blocked'].includes(code)) throw error;
+    }
   }
+  throw new ServiceError('configuration');
 }

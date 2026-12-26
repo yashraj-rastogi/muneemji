@@ -1,4 +1,4 @@
-import { callGeminiApi, cleanJsonOutput, SmartAddSchema } from '../_lib/gemma.js';
+import { callGeminiApi, failure, SmartAddSchema } from '../_lib/gemma.js';
 
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') {
@@ -22,16 +22,11 @@ Return ONLY one JSON object, no markdown:
 }
 Rules: names are the common product or brand name as sold in Indian shops. "hi" is in Devanagari, "hinglish" is in Latin letters. No descriptions, prices or health claims. If you are not sure, use category "other" and set "uncertain" to true.`;
 
-    const rawOutput = await callGeminiApi(prompt);
-    const cleanedJson = cleanJsonOutput(rawOutput);
-    const parsed = JSON.parse(cleanedJson);
-    const validated = SmartAddSchema.parse(parsed);
+    const validated = await callGeminiApi(SmartAddSchema, prompt);
 
     return res.status(200).json({ ok: true, data: validated });
-  } catch {
-    return res.status(500).json({
-      ok: false,
-      error: 'Failed to suggest item details',
-    });
+  } catch (error) {
+    const {status, code} = failure(error);
+    return res.status(status).json({ok:false, code, error:'Unable to complete AI request'});
   }
 }
