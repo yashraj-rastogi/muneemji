@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { expect, test } from 'vitest';
 import { db } from './schema';
 import { changeShopType } from './shopType';
-import { getCatalogueForShopType, convertCatalogueToItem } from '../catalogue';
+import { starterSet, getCatalogueForShopType, convertCatalogueToItem } from '../catalogue';
 import { recordSale } from './ledger';
 
 test('switching categories refreshes legacy starters without losing merchant inventory', async () => {
@@ -24,7 +24,9 @@ test('switching categories refreshes legacy starters without losing merchant inv
   await changeShopType('general');
   expect((await active()).some(id => id.startsWith('stationery.'))).toBe(true);
   await changeShopType('kirana');
-  expect(await active()).toHaveLength(14);
+  const expected = new Set([...items,...starterSet(getCatalogueForShopType("kirana"))].map(i=>i.id));
+  expected.delete(archived.id);
+  expect(new Set(await active())).toEqual(expected);
   expect(await active()).toContain(plain.id);
   expect(await active()).not.toContain(archived.id);
   expect(await db.movements.count()).toBe(1);

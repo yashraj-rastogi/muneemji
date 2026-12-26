@@ -136,10 +136,11 @@ export const Lists: React.FC = () => {
   };
 
   // Group selected suggestions for WhatsApp sharing
+  const [amounts,setAmounts]=useState<Record<string,number>>({});
   const supplierGroups = useMemo(() => {
-    const chosen = reorderSuggestions.filter((s) => selectedForOrder.has(s.item.id));
+    const chosen = reorderSuggestions.filter((s) => selectedForOrder.has(s.item.id)).map(s=>({...s,suggestedQty:amounts[s.item.id]??s.suggestedQty}));
     return groupReorderSuggestionsBySupplier(chosen, suppliers);
-  }, [reorderSuggestions, selectedForOrder, suppliers]);
+  }, [reorderSuggestions, selectedForOrder, suppliers, amounts]);
 
   return (
     <AppShell headerTitle={t('nav.reorder')} headerSubtitle={t('home.reorder.sub')}>
@@ -250,7 +251,7 @@ export const Lists: React.FC = () => {
 
                       <div className="text-right shrink-0">
                         <div className="text-sm font-extrabold text-brand-dark tabular-nums">
-                          +{formatQty(sug.suggestedQty, item.baseUnit, lang)}
+                          +{formatQty(amounts[item.id]??sug.suggestedQty, item.baseUnit, lang)}
                         </div>
                         <div className="text-[10px] text-ink-muted uppercase tracking-wider font-semibold">
                           {t('action.order')}
@@ -258,7 +259,11 @@ export const Lists: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Stock reason and basis */}
+                    <label className="flex items-center justify-between text-sm gap-2">{t('action.order')} ({item.baseUnit})
+                      <input type="number" min="1" step="1" className="w-28 p-2 rounded-xl border border-line bg-canvas" defaultValue={sug.suggestedQty}
+                        onChange={e=>{const qty=e.target.valueAsNumber;if(Number.isSafeInteger(qty)&&qty>0)setAmounts(a=>({...a,[item.id]:qty}))}}
+                        onBlur={e=>e.target.value=String(amounts[item.id]??sug.suggestedQty)}/>
+                    </label>
                     <div className="p-2.5 rounded-2xl bg-canvas flex items-center justify-between text-xs text-ink">
                       <span className="text-danger font-medium">{sug.reason}</span>
                       <span className="text-[11px] text-ink-muted">

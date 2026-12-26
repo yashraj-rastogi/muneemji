@@ -1,4 +1,4 @@
-import { convertCatalogueToItem, getCatalogueForShopType } from '../catalogue';
+import { starterSet, convertCatalogueToItem, getCatalogueForShopType } from '../catalogue';
 import { db, type Item, type ShopType } from './schema';
 
 const catalogues = (['kirana', 'stationery', 'hardware'] as const).map(getCatalogueForShopType);
@@ -21,7 +21,7 @@ export async function changeShopType(type: ShopType) {
   const allowed = new Set(catalogue.map(entry => entry.id));
   const starters = type === 'general'
     ? catalogues.flatMap(entries => entries.slice(0, 5))
-    : catalogue.slice(0, 15);
+    : starterSet(catalogue);
 
   await db.transaction('rw', db.settings, db.items, db.movements, db.barcodes, async () => {
     const items = await db.items.toArray();

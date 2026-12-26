@@ -37,6 +37,13 @@ export function getCatalogueForShopType(type: ShopType): CatalogueItem[] {
   }
 }
 
+export function starterSet(items: CatalogueItem[]) {
+  const result=new Map<string,CatalogueItem>();
+  for (const entry of items) if (!result.has(entry.category)) result.set(entry.category,entry);
+  const chosen=new Set([...items.slice(0,2),...result.values(),...items]);
+  return [...chosen].slice(0,15);
+}
+
 export function convertCatalogueToItem(
   catItem: CatalogueItem,
   shopId: string = 'local',

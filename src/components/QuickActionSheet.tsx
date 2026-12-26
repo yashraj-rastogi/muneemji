@@ -33,6 +33,9 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
   onRecordMissed,
 }) => {
   const { lang, t } = useTranslation();
+  const [packs,setPacks]=useState("1");
+  const [units,setUnits]=useState("");
+  React.useEffect(()=>{setExpiry("");setPacks("1");setUnits("");setActiveTab(initialTab);if(item)setCustomQty(item.defaultSaleQty)},[item?.id,initialTab]);
   const [expiry,setExpiry] = useState('');
   const [activeTab, setActiveTab] = useState<SheetTab>(initialTab);
   const [customQty, setCustomQty] = useState<number>(() => {
@@ -199,6 +202,14 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
             <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
               {t('action.addStock')}
             </div>
+            <details className="p-3 rounded-xl bg-canvas">
+              <summary>Receive boxes, sacks or strips</summary>
+              <div className="grid grid-cols-2 gap-2 my-2">
+                <label>Packs<input className="w-full p-2 bg-surface rounded-lg" type="number" min="1" value={packs} onChange={e=>setPacks(e.target.value)}/></label>
+                <label>{item.baseUnit} per pack<input className="w-full p-2 bg-surface rounded-lg" type="number" min="1" value={units} onChange={e=>setUnits(e.target.value)}/></label>
+              </div>
+              <button disabled={![+packs,+units,+packs * +units].every(n=>Number.isSafeInteger(n)&&n>0)} className="bg-brand p-3 rounded-xl text-white disabled:opacity-40" onClick={()=>handleStockInSelect(+packs * +units)}>Receive {formatQty(+packs * +units,item.baseUnit,lang)}</button>
+            </details>
             <label className="block text-sm">{t('stock.expiry')}
               <input type="month" value={expiry} onChange={e=>setExpiry(e.target.value)} className="min-h-14 w-full rounded-xl border border-line p-2"/>
             </label>

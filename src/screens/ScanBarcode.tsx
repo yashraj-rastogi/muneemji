@@ -24,6 +24,17 @@ export const ScanBarcode: React.FC = () => {
   const mode = searchParams.get('mode') || 'sale'; // 'sale' | 'stock'
   const { lang } = useTranslation();
 
+  const [front,setFront]=useState(false);
+  const [repeat,setRepeat]=useState(false);
+  const toggleLight=async()=>{
+    const stream=videoRef.current?.srcObject as MediaStream|null;
+    const track=stream?.getVideoTracks()[0];
+    try {
+      if(!track || !(track.getCapabilities() as MediaTrackCapabilities & {torch?:boolean}).torch) throw Error();
+      const torch=!(track.getSettings() as MediaTrackSettings & {torch?:boolean}).torch;
+      await track.applyConstraints({advanced:[{torch} as MediaTrackConstraintSet]});
+    } catch {alert('Torch unavailable on this camera.')}
+  };
   const busy = useRef(false);
   const [manual,setManual]=useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -78,7 +89,7 @@ export const ScanBarcode: React.FC = () => {
         });
 
         // Auto close after 1.6s feedback
-        setTimeout(() => {
+        if(!repeat) setTimeout(() => {
           navigate('/sale');
         }, 1600);
       } else {
@@ -111,13 +122,13 @@ export const ScanBarcode: React.FC = () => {
       (code) => handleBarcodeDetected(code),
       (err) => {
         setScanError(err.message || 'Camera permission denied or camera not found');
-      }
+      }, front?'user':'environment'
     );
 
     return () => {
       cleanup();
     };
-  }, [scanning]);
+  }, [scanning,front,repeat]);
 
   // Link unknown code to an existing item
   const handleLinkToItem = async (item: Item) => {
@@ -171,6 +182,11 @@ export const ScanBarcode: React.FC = () => {
         <input className="rounded-xl p-3 text-black bg-white min-w-0 flex-1" maxLength={100} placeholder="Enter barcode" value={manual} onChange={e=>setManual(e.target.value)}/>
         <button className="text-white p-3">Find</button>
       </form>}
+      {scanning && <div className="flex justify-center gap-4 text-sm py-3 text-white z-20">
+        <button onClick={()=>{setScanError(null);setFront(!front)}}>Flip camera</button>
+        <button onClick={toggleLight}>Torch</button>
+        {mode==='sale' && <label><input type="checkbox" checked={repeat} onChange={e=>setRepeat(e.target.checked)}/> Multi-scan</label>}
+      </div>}
       {/* Video Viewport */}
       <div className="relative flex-1 flex items-center justify-center overflow-hidden">
         <video
@@ -224,6 +240,7 @@ export const ScanBarcode: React.FC = () => {
             {recentScannedItem.action === 'sale' ? (
               <p className="text-sm font-semibold text-brand-dark">
                 Sold −{recentScannedItem.qtyFormatted} recorded!
+                {repeat && <button className="block rounded-xl p-3 w-full bg-brand text-white" onClick={()=>{setManual('');setRecentScannedItem(null);setScanning(true)}}>Scan next</button>}
               </p>
             ) : (
               <p className="text-sm font-semibold text-brand-dark">Opening Stock Details...</p>
@@ -242,11 +259,11 @@ export const ScanBarcode: React.FC = () => {
 
         {/* Unknown Code Resolver Sheet */}
         {unknownCode && (
-          <div className="bg-surface text-ink rounded-3xl p-5 border border-line space-y-4 shadow-2xl animate-in slide-in-from-bottom-8">
+          <div className="max-h-[75vh] overflow-y-auto bg-surface text-ink rounded-3xl p-5 border border-line space-y-4 shadow-2xl animate-in slide-in-from-bottom-8">
             <div className="flex items-start justify-between">
               <div>
                 <span className="text-[10px] font-bold text-brand uppercase tracking-wider">
-                  Naya Barcode Mila
+                  {lang==='en'?'New barcode':lang==='hi'?'नया बारकोड':'Naya Barcode Mila'}
                 </span>
                 <h3 className="text-base font-bold text-ink">
                   Code: {unknownCode}
@@ -276,7 +293,7 @@ export const ScanBarcode: React.FC = () => {
                   type="text"
                   value={linkSearchQuery}
                   onChange={(e) => setLinkSearchQuery(e.target.value)}
-                  placeholder="Kisi purane samaan se jodein..."
+                  placeholder={lang==='en'?'Search existing products':lang==='hi'?'सामान खोजें':'Kisi purane samaan se jodein...'}
                   className="w-full min-h-[42px] pl-9 pr-3 rounded-xl bg-canvas border border-line text-xs text-ink focus:outline-none focus:border-brand"
                 />
               </div>
@@ -297,7 +314,7 @@ export const ScanBarcode: React.FC = () => {
                     </div>
                     <span className="text-[11px] font-semibold text-brand flex items-center gap-1">
                       <LinkIcon className="w-3 h-3" />
-                      <span>Jodo</span>
+                      <span>{lang==='en'?'Link':lang==='hi'?'जोड़ें':'Jodo'}</span>
                     </span>
                   </button>
                 ))}

@@ -28,7 +28,8 @@ export function isNativeBarcodeDetectorSupported(): boolean {
 export function startScan(
   video: HTMLVideoElement,
   onCode: (code: string) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  facing: "environment"|"user"="environment"
 ): () => void {
   let isStopped = false;
   let activeStream: MediaStream | null = null;
@@ -47,7 +48,7 @@ export function startScan(
     const constraints: MediaStreamConstraints = {
       audio: false,
       video: {
-        facingMode: { ideal: 'environment' },
+        facingMode: { ideal: facing },
         width: { ideal: 1280 },
         height: { ideal: 720 },
       },

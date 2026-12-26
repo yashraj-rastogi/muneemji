@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../i18n';
 import type { ShopType } from '../db/schema';
 import { getSetting, setSetting } from '../db/repos';
-import { getCatalogueForShopType, convertCatalogueToItem, type CatalogueItem } from '../catalogue';
+import { starterSet, getCatalogueForShopType, convertCatalogueToItem, type CatalogueItem } from '../catalogue';
 import { db } from '../db/schema';
 
 import { triggerHaptic, triggerSuccessHaptic } from '../lib/haptics';
@@ -12,6 +12,7 @@ import { ArrowLeft, ArrowRight, Check, Sparkles, Store, CheckCheck } from 'lucid
 export const PickItems: React.FC = () => {
   const navigate = useNavigate();
   const { lang, t } = useTranslation();
+  const [query,setQuery]=useState("");
   const [catalogue, setCatalogue] = useState<CatalogueItem[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -21,7 +22,7 @@ export const PickItems: React.FC = () => {
       const items = getCatalogueForShopType(type);
       setCatalogue(items);
       // Preselect the first 15 essential items by default so setup is fast & manageable
-      const defaultSet = new Set(items.slice(0, 15).map((i) => i.id));
+      const defaultSet = new Set(starterSet(items).map((i) => i.id));
       setSelectedIds(defaultSet);
       setLoading(false);
     });
@@ -29,7 +30,7 @@ export const PickItems: React.FC = () => {
 
   const selectTop15 = () => {
     triggerHaptic(10);
-    const top15 = new Set(catalogue.slice(0, 15).map((i) => i.id));
+    const top15 = new Set(starterSet(catalogue).map((i) => i.id));
     setSelectedIds(top15);
   };
 
@@ -87,7 +88,7 @@ export const PickItems: React.FC = () => {
   };
 
   // Group catalogue items by category
-  const categoriesMap = catalogue.reduce<Record<string, CatalogueItem[]>>((acc, item) => {
+  const categoriesMap = catalogue.filter(i=>[...Object.values(i.names),...i.aliases].some(n=>n.toLowerCase().includes(query.trim().toLowerCase()))).reduce<Record<string, CatalogueItem[]>>((acc, item) => {
     acc[item.category] = acc[item.category] || [];
     acc[item.category].push(item);
     return acc;
@@ -154,11 +155,11 @@ export const PickItems: React.FC = () => {
         </div>
 
         <span className="text-xs font-bold text-brand-dark shrink-0">
-          {selectedIds.size} Chune
+          {selectedIds.size} {lang==='en'?'selected':lang==='hi'?'चुने':'chune'}
         </span>
       </div>
 
-      {/* Catalogue List grouped by category */}
+      <input type="search" className="mx-4 rounded-xl p-3 border border-line bg-surface" placeholder={t('search.placeholder')} value={query} onChange={e=>setQuery(e.target.value)}/>
       <div className="flex-1 p-4 pb-36 space-y-6 overflow-y-auto">
         {Object.entries(categoriesMap).map(([catKey, items]) => {
           const allSelected = items.every((i) => selectedIds.has(i.id));
