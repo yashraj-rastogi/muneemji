@@ -66,7 +66,7 @@ export async function callGeminiApi(
 
   const primaryModel = process.env.GEMMA_MODEL || 'gemma-4-26b-a4b-it';
   const fallbackModel = process.env.GEMMA_FALLBACK_MODEL || 'gemma-4-31b-it';
-  const timeoutMs = Number(process.env.GEMMA_TIMEOUT_MS) || 20000;
+  const timeoutMs = Math.min(13000, Number(process.env.GEMMA_TIMEOUT_MS) || 13000);
 
   const parts: any[] = [{ text: prompt }];
   if (base64Data) {
@@ -105,8 +105,7 @@ export async function callGeminiApi(
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Gemini API error (${response.status}): ${errorText}`);
+        throw new Error(`Gemini API error (${response.status})`);
       }
 
       const json = await response.json();
@@ -125,8 +124,8 @@ export async function callGeminiApi(
 
   try {
     return await executeCall(primaryModel);
-  } catch (primaryError) {
-    console.warn(`Primary model ${primaryModel} failed, trying fallback ${fallbackModel}:`, primaryError);
+  } catch {
+    console.warn(`Primary model ${primaryModel} failed, trying fallback ${fallbackModel}`);
     return await executeCall(fallbackModel);
   }
 }

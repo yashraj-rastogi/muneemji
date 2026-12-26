@@ -1,4 +1,4 @@
-import { callGeminiApi, cleanJsonOutput, SmartAddSchema } from '../_lib/gemma';
+import { callGeminiApi, cleanJsonOutput, SmartAddSchema } from '../_lib/gemma.js';
 
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') {
@@ -7,7 +7,7 @@ export default async function handler(req: any, res: any) {
 
   try {
     const { name } = req.body || {};
-    if (!name || !name.trim()) {
+    if (typeof name !== 'string' || name.length > 120 || !name.trim()) {
       return res.status(400).json({ ok: false, error: 'Product name is required' });
     }
 
@@ -28,11 +28,10 @@ Rules: names are the common product or brand name as sold in Indian shops. "hi" 
     const validated = SmartAddSchema.parse(parsed);
 
     return res.status(200).json({ ok: true, data: validated });
-  } catch (error: any) {
-    console.error('suggest-item error:', error);
+  } catch {
     return res.status(500).json({
       ok: false,
-      error: error.message || 'Failed to suggest item details',
+      error: 'Failed to suggest item details',
     });
   }
 }
