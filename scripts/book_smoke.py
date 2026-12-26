@@ -42,3 +42,29 @@ with sync_playwright() as pw:
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert not errors, errors
     print("Mobile bill, payment, balance after reload and report passed")
+    page.goto("http://localhost:4173/more")
+    click("Password-protected backup")
+    page.locator('input[type=password]').fill("example test password")
+    with page.expect_download() as export:
+        click("Save encrypted copy")
+    content = export.value.path().read_bytes()
+    assert b'Asha' not in content
+    page = browser.new_page(viewport={"width": 360, "height": 740})
+    page.set_default_timeout(10000)
+    page.goto("http://localhost:4173/welcome")
+    page.locator("summary").first.click()
+    def upload(passphrase):
+        page.locator('input[type=password]').fill(passphrase)
+        page.locator('input[type=file]').set_input_files(
+            dict(name='locked.json',mimeType='application/json',buffer=content))
+    upload("incorrect test password")
+    page.locator('[role=alert]').filter(has_text="").first.wait_for()
+    assert not page.get_by_text("2 book entries").count()
+    upload("example test password")
+    see("2 book entries")
+    page.locator("button").filter(has_text="बैकअप बहाल करें").click()
+    page.wait_for_url("**/")
+    page.goto("http://localhost:4173/book")
+    click("Khata")
+    see("Asha · ₹13.00")
+    print("Encrypted fresh-profile restore passed")
