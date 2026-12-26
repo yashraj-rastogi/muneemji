@@ -13,6 +13,21 @@ A phone-first stock notebook for small retailers. Record a sale with one tap, un
 3. Tap **Undo** and reload offline. The previous balance returns. Open the product from **Stock** to inspect the sale and reversal.
 4. Review the suggested quantities in **Reorder**. Sharing opens a WhatsApp draft for review. Return to your own shop with the yellow banner.
 
+## Run a shop day
+
+1. Open **Stock** and select an item. Enter cost, selling price and optional MRP per piece, kilogram or litre. Use grams, millilitres or pieces for counts and distributor pack sizes. A stock count of zero means sold out. Skipped counts stay unknown. If you previously finished setup with “Sab Kaafi Hai”, recount those products once because the old release stored assumed quantities as counts.
+2. Use **Sale** for quick unpriced stock deductions. For a priced transaction, use **Bills → Bill** instead. Adding the same purchase through both screens deducts stock twice. Confirm any external cash or UPI payment yourself.
+3. Choose **Credit** and a customer name to post to **Khata**. Use distinct names for different people. Record collections in Khata. **History** has downloadable receipts and full bill returns. A credit return that exceeds the current outstanding balance requires reconciliation first.
+4. Save a purchase order under **Orders**. Under **History**, receive all or part of it. Receiving adds inventory and supplier dues. Payments go in **Khata → Suppliers**. A WhatsApp reorder draft alone creates no stock movement or order record.
+5. **Today** shows recorded bills, collections and supplier payments. Download the closing report before midnight. Quick sales do not contribute to rupee totals. Estimated gross profit uses costs at billing time and excludes overheads.
+6. Under **Reorder**, enter a purchase budget and tap **Prioritise**. The shortlist favours stockouts, missed requests and shorter cover. It skips missing costs and short-dated stock. Review the selection before sharing. **Ask about your shop** uses local keyword matching. The festival view compares two completed weeks before a date you supply.
+
+## Data and recovery
+
+Shop records belong to this browser profile. There is no account, cloud replication or shared shop. Export regularly from **More → Password-protected backup**. Keep the file and password separately. Passwords cannot be recovered. Encryption covers the exported file only. Plain JSON, CSV and receipt files are readable. CSV does not restore the shop book. Restore a full backup from Welcome into an empty profile. Verify the balances before removing the original. Clearing site data removes local records and pending photos.
+
+When a shop contains financial entries the backup uses version 2. Older inventory-only exports are still accepted. Automatic stock rotation assumes the earliest expiry sells first. Check actual batches on the shelf.
+
 ## What runs on the phone
 
 - React, TypeScript and a service worker provide the interface and cached routes. Dexie stores products, movements, barcodes and suppliers in IndexedDB.
@@ -22,7 +37,7 @@ A phone-first stock notebook for small retailers. Record a sale with one tap, un
 
 ## What needs connectivity
 
-Invoice extraction sends compressed photos to a Vercel function and a model provider. Pending jobs resume while the app is open online. Inspect suggestions before saving. Practice invoices never change stock. Live extraction depends on provider configuration. The automated browser test uses a simulated response.
+Optional product auto-fill sends the entered product name to the configured provider. WhatsApp links open a draft for the merchant to review. Invoice extraction sends compressed photos to a Vercel function and a model provider. Pending jobs resume while the app is open online. Inspect suggestions before saving. Practice invoices never change stock. Live extraction depends on provider configuration. The automated browser test uses a simulated response.
 
 ## Run locally
 

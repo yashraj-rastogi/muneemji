@@ -1,3 +1,5 @@
+import { season } from '../domain/season';
+import { formatQty } from '../domain/units';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
@@ -12,6 +14,8 @@ export function ShopQuestions({
   items: Item[];
   active: Movement[];
 }) {
+  const [festival, choose] = useState('');
+  const weeks = festival ? season(active, festival) : null;
   const [query, set] = useState('');
   const { lang } = useTranslation();
   const navigate = useNavigate();
@@ -103,6 +107,40 @@ export function ShopQuestions({
       <div className="text-sm" aria-live="polite">
         {result()}
       </div>
+      <details className="pt-3">
+        <summary>Festival demand comparison</summary>
+        <label>
+          Past festival date
+          <input
+            className="block bg-canvas p-2 my-2"
+            type="date"
+            value={festival}
+            onChange={(e) => choose(e.target.value)}
+          />
+        </label>
+        {festival &&
+          (!weeks ? (
+            <p>Choose a past date with at least two weeks of shop history.</p>
+          ) : (
+            <>
+              <p>
+                Week before the festival compared with the preceding week.
+                Recorded sales only.
+              </p>
+              {!weeks.length && <p>No sales recorded.</p>}
+              {weeks.map((row) => {
+                const i = items.find((i) => i.id === row.id);
+                return i ? (
+                  <p key={row.id}>
+                    {i.names[lang]} · {formatQty(row.last, i.baseUnit, lang)} vs{' '}
+                    {formatQty(row.previous, i.baseUnit, lang)}{' '}
+                    {row.change === null ? '' : '(' + row.change + '%)'}
+                  </p>
+                ) : null;
+              })}
+            </>
+          ))}
+      </details>
     </details>
   );
 }

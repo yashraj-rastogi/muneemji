@@ -38,3 +38,20 @@ test('prefer missed demand and skip expiry risks or missing costs', () => {
   expect(plan(50000, rows, moves, {}).spend).toBe(10000);
   expect(plan(4000, rows, moves, { [m.itemId]: 500 }).spend).toBe(2500);
 });
+
+import { season } from './season';
+test('festival comparison uses two completed weeks and no fabricated history', () => {
+  const sale = (d: number): Movement => ({
+    id: String(d),
+    itemId: 'a',
+    at: +new Date(2024, 0, d),
+    type: 'SALE',
+    qty: 10,
+    source: 'tap',
+    shopId: 'local',
+  });
+  expect(season([sale(12)], '2024-01-15')).toBeNull();
+  expect(season([sale(1), sale(8), sale(14), sale(15)], '2024-01-15')).toEqual([
+    { id: 'a', previous: 10, last: 20, change: 100 },
+  ]);
+});

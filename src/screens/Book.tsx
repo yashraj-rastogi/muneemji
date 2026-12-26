@@ -15,6 +15,17 @@ import { generateId } from '../lib/uuid';
 import { generateWhatsAppLink, phoneNumber } from '../domain/share';
 import { useTranslation } from '../i18n';
 
+function downloadText(content: string, file: string) {
+  const url = URL.createObjectURL(
+    new Blob([content], { type: 'text/plain;charset=utf-8' }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file + '.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
 const box = 'rounded-2xl border border-line bg-surface p-4 space-y-3 shadow-xs';
 const field = 'w-full min-w-0 p-3 rounded-xl bg-canvas border border-line';
 const action =
@@ -28,7 +39,7 @@ const unit = (l: Line) =>
   l.unit === 'pcs' ? 'piece' : l.unit === 'g' ? 'kg' : 'L';
 
 export default function Book() {
-  const { lang,t:label } = useTranslation();
+  const { lang, t: label } = useTranslation();
   const items =
     useLiveQuery(() => db.items.filter((i) => !i.archived).toArray()) ?? [];
   const suppliers = useLiveQuery(() => db.suppliers.toArray()) ?? [];
@@ -251,7 +262,7 @@ export default function Book() {
     );
   }
   return (
-    <AppShell headerTitle={label("book.title")} headerSubtitle={store}>
+    <AppShell headerTitle={label('book.title')} headerSubtitle={store}>
       <div className="space-y-3">
         <nav className="flex flex-wrap gap-1">
           {tabs.map((t) => (
@@ -260,7 +271,7 @@ export default function Book() {
               className={tab === t ? action : light}
               onClick={() => change(t)}
             >
-              {label("book."+t)}
+              {label('book.' + t)}
             </button>
           ))}
         </nav>
@@ -273,7 +284,7 @@ export default function Book() {
           <>
             <div className={box}>
               <h2 className="font-bold text-lg">
-                {label(order?"book.purchase":"book.new")}
+                {label(order ? 'book.purchase' : 'book.new')}
               </h2>
               {order && (
                 <select
@@ -294,16 +305,14 @@ export default function Book() {
               )}
               <input
                 className={field}
-                placeholder={
-                  label(order?'book.supplier':'book.customer')
-                }
+                placeholder={label(order ? 'book.supplier' : 'book.customer')}
                 maxLength={150}
                 value={party}
                 onChange={(e) => name(e.target.value)}
               />
               <input
                 className={field}
-                placeholder={label("book.mobile")}
+                placeholder={label('book.mobile')}
                 type="tel"
                 value={phone}
                 onChange={(e) => contact(e.target.value)}
@@ -312,7 +321,7 @@ export default function Book() {
                 className={field}
                 type="search"
                 value={query}
-                placeholder={label("book.search")}
+                placeholder={label('book.search')}
                 onChange={(e) => search(e.target.value)}
               />
               <div className="max-h-36 overflow-auto">
@@ -411,14 +420,20 @@ export default function Book() {
                     />
                   </label>
                 </div>
-                <p>{money(value(l))} {items.find(i=>i.id===l.item)?.mrpPaise ? ' · MRP '+money(items.find(i=>i.id===l.item)!.mrpPaise!) : ''}</p>
+                <p>
+                  {money(value(l))}{' '}
+                  {items.find((i) => i.id === l.item)?.mrpPaise
+                    ? ' · MRP ' +
+                      money(items.find((i) => i.id === l.item)!.mrpPaise!)
+                    : ''}
+                </p>
               </section>
             ))}
             <div className={box}>
               {!order && (
                 <>
                   <label>
-                    {label("book.discount")}
+                    {label('book.discount')}
                     <input
                       className={field}
                       type="number"
@@ -438,7 +453,7 @@ export default function Book() {
                         className={mode === m ? action : light}
                         onClick={() => pay(m)}
                       >
-                        {label("book."+m)}
+                        {label('book.' + m)}
                       </button>
                     ))}
                   </div>
@@ -461,7 +476,8 @@ export default function Book() {
                 }
                 onClick={() => save(draft)}
               >
-                {label(order?"book.saveOrder":"book.saveBill")} · {money(total || 0)}
+                {label(order ? 'book.saveOrder' : 'book.saveBill')} ·{' '}
+                {money(total || 0)}
               </button>
             </div>
           </>
@@ -471,11 +487,22 @@ export default function Book() {
             <pre className="whitespace-pre-wrap font-sans leading-8">
               {report}
             </pre>
+            <button
+              className={action}
+              onClick={() =>
+                downloadText(
+                  report,
+                  'Closing-' + new Date().toLocaleDateString('en-CA'),
+                )
+              }
+            >
+              Save closing report
+            </button>
             <a
               className={light + ' block'}
               href={generateWhatsAppLink('', report)}
             >
-              {label("book.share")}
+              {label('book.share')}
             </a>
           </section>
         )}
@@ -485,13 +512,13 @@ export default function Book() {
               className={supplier ? light : action}
               onClick={() => wholesale(false)}
             >
-              {label("book.customers")}
+              {label('book.customers')}
             </button>{' '}
             <button
               className={supplier ? action : light}
               onClick={() => wholesale(true)}
             >
-              {label("book.suppliers")}
+              {label('book.suppliers')}
             </button>
             {!accounts.length && (
               <p>
@@ -520,7 +547,7 @@ export default function Book() {
                     {key} · {money(due)}
                   </h3>
                   <details>
-                    <summary>{label("book.statement")}</summary>
+                    <summary>{label('book.statement')}</summary>
                     {rows.map((e) => (
                       <p key={e.id}>
                         {stamp(e)} · {e.kind} {money(e.total)}
@@ -552,14 +579,14 @@ export default function Book() {
                           step=".01"
                           min=".01"
                           max={due / 100}
-                          placeholder={label("book.amount")}
+                          placeholder={label('book.amount')}
                         />
                         <select name="pay">
                           <option>Cash</option>
                           <option>UPI</option>
                         </select>
                         <button className={action}>
-                          {label(supplier?"book.pay":"book.collect")}
+                          {label(supplier ? 'book.pay' : 'book.collect')}
                         </button>
                       </form>
                       {!supplier && (
@@ -607,6 +634,12 @@ export default function Book() {
                   >
                     Open WhatsApp draft
                   </a>
+                  <button
+                    className={light}
+                    onClick={() => downloadText(receipt(e), 'MuneemJi-' + e.id)}
+                  >
+                    Save receipt
+                  </button>
                   {follow(e)}
                 </section>
               ))}

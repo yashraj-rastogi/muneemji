@@ -39,6 +39,9 @@ with sync_playwright() as pw:
     see("Asha · ₹13.00")
     click("Today")
     see("Credit recovered ₹10.00")
+    with page.expect_download() as closing:
+        click("Save closing report")
+    assert "Credit recovered ₹10.00" in closing.value.path().read_text()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert not errors, errors
     print("Mobile bill, payment, balance after reload and report passed")
