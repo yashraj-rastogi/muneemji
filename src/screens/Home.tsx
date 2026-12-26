@@ -114,7 +114,7 @@ export const Home: React.FC = () => {
   return (
     <AppShell headerSubtitle={shopName || t('app.subtitle')}>
       <div className="space-y-5">
-        <button className="rounded-2xl bg-brand text-white font-bold p-3 w-full" onClick={()=>navigate("/book")}>Bills · Khata · Daily report</button>
+        <button className="rounded-2xl bg-brand text-white font-bold p-3 w-full" onClick={()=>navigate("/book")}>{t('book.open')}</button>
         <section className="mj-hero">
           <div className="flex items-center justify-between">
             <div>

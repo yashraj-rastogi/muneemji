@@ -16,6 +16,7 @@ export const AddProduct: React.FC = () => {
   const { t } = useTranslation();
 
   const [name, setName] = useState('');
+  const [variant,setVariant]=useState('');
   const [category, setCategory] = useState<Category>('staples');
   const [emoji, setEmoji] = useState('📦');
   const [baseUnit, setBaseUnit] = useState<BaseUnit>('g');
@@ -66,15 +67,16 @@ export const AddProduct: React.FC = () => {
         ? [1, 2, 5, 10, 12]
         : [250, 500, 1000, 2000, 5000];
 
+    const display=(base:string)=>[base.trim(),variant.trim()].filter(Boolean).join(' · ');
     const newItem: Item = {
       id: generateId(),
       shopId: 'local',
       names: {
-        hi: namesI18n.hi || name.trim(),
-        en: namesI18n.en || name.trim(),
-        hinglish: namesI18n.hinglish || name.trim(),
+        hi: display(namesI18n.hi || name.trim()),
+        en: display(namesI18n.en || name.trim()),
+        hinglish: display(namesI18n.hinglish || name.trim()),
       },
-      aliases: [name.trim().toLowerCase()],
+      aliases: [display(name).toLowerCase()],
       category,
       emoji,
       baseUnit,
@@ -87,7 +89,7 @@ export const AddProduct: React.FC = () => {
     const canonical=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
     const saved=await db.transaction('rw',db.items,db.barcodes,async()=>{
       if (barcodeParam && await db.barcodes.get(barcodeParam)) return false;
-      const match=await db.items.filter(i=>!i.archived && [...Object.values(i.names),...i.aliases].some(n=>canonical(n)===canonical(name))).first();
+      const match=await db.items.filter(i=>!i.archived && [...Object.values(i.names),...i.aliases].some(n=>canonical(n)===canonical(display(name)))).first();
       if (match) return match;
       await db.items.add(newItem);
       if (barcodeParam) await linkBarcode(barcodeParam,newItem.id);
@@ -153,12 +155,15 @@ export const AddProduct: React.FC = () => {
             type="text"
             required
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            maxLength={160} disabled={suggesting} onChange={(e) => {setNamesI18n({});setName(e.target.value)}}
             placeholder="e.g. Mustard Oil 1L / सरसों का तेल"
             className="w-full min-h-[48px] px-3.5 rounded-xl bg-canvas border border-line text-base text-ink focus:outline-none focus:border-brand"
           />
         </div>
 
+        <label className="block font-semibold text-sm">Variant / pack size (optional)
+          <input maxLength={60} className="block mt-2 w-full p-3 rounded-xl bg-surface border border-line" placeholder="500 ml, 1 L, ₹5 packet…" value={variant} onChange={e=>setVariant(e.target.value)}/>
+        </label>
         {/* Category dropdown */}
         <div className="p-4 rounded-3xl bg-surface border border-line space-y-2">
           <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider">
@@ -264,7 +269,7 @@ export const AddProduct: React.FC = () => {
           <div className="max-w-md mx-auto">
             <button
               type="submit"
-              disabled={!name.trim()}
+              disabled={suggesting||!name.trim()}
               className="w-full min-h-[56px] py-3.5 px-6 rounded-2xl bg-brand hover:bg-brand-dark disabled:opacity-40 text-white font-bold text-base shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all"
             >
               <Plus className="w-5 h-5 stroke-[2.5]" />

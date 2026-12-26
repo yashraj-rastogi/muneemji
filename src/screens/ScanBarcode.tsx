@@ -35,6 +35,7 @@ export const ScanBarcode: React.FC = () => {
       await track.applyConstraints({advanced:[{torch} as MediaTrackConstraintSet]});
     } catch {alert('Torch unavailable on this camera.')}
   };
+  const linking=useRef(false);
   const busy = useRef(false);
   const [manual,setManual]=useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -63,6 +64,7 @@ export const ScanBarcode: React.FC = () => {
   });
 
   const handleBarcodeDetected = async (code: string) => {
+    if (code.length>100) {setScanError('Enter a shorter product code');return;}
     if (busy.current || !scanning || unknownCode || recentScannedItem) return;
     busy.current=true;
     setScanError(null);
@@ -73,6 +75,11 @@ export const ScanBarcode: React.FC = () => {
     const item = await getItemByBarcode(code);
 
     if (item) {
+      if(item.archived){
+        alert('This product is archived. No stock changed.');
+        navigate('/stock');
+        return;
+      }
       // Known barcode!
       triggerSuccessHaptic();
       setScanning(false);
@@ -135,7 +142,10 @@ export const ScanBarcode: React.FC = () => {
     if (!unknownCode) return;
     triggerSuccessHaptic();
 
-    await linkBarcode(unknownCode, item.id);
+    if (linking.current) return;
+    linking.current=true;
+    try {await linkBarcode(unknownCode, item.id);}
+    catch {alert('This code may already be linked. Scan again.');navigate('/stock');return;}
 
     if (mode === 'sale') {
       const saleQty = item.defaultSaleQty;
@@ -164,7 +174,7 @@ export const ScanBarcode: React.FC = () => {
         <div className="flex items-center gap-2 text-white">
           <ScanIcon className="w-5 h-5 text-brand" />
           <span className="font-bold text-sm tracking-wide">
-            {mode === 'sale' ? 'Becha Barcode Scan' : 'Stock Barcode Scan'}
+            {mode === 'sale' ? (lang==='hi'?'बिक्री स्कैन':lang==='en'?'Sale barcode scan':'Bikri scan') : 'Stock Barcode Scan'}
           </span>
         </div>
 
@@ -329,7 +339,7 @@ export const ScanBarcode: React.FC = () => {
                 className="w-full min-h-[46px] px-4 rounded-xl bg-brand text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 shadow-xs"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
-                <span>Naya Samaan Banao (Create New Item)</span>
+                <span>{lang==='hi'?'नया सामान जोड़ें':lang==='en'?'Create new product':'Naya samaan banao'}</span>
               </button>
             </div>
           </div>

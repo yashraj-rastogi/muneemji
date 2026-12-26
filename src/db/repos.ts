@@ -74,5 +74,5 @@ export async function linkBarcode(code: string, itemId: string): Promise<void> {
     itemId,
     createdAt: Date.now(),
   };
-  await db.barcodes.put(barcodeMap);
+  await db.barcodes.add(barcodeMap);
 }

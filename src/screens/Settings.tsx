@@ -187,6 +187,13 @@ export const Settings: React.FC = () => {
           </div>
         </div>
 
+        <label className="flex items-center justify-between rounded-2xl bg-surface p-4">
+          {lang==='hi'?'बड़ा अक्षर':lang==='hinglish'?'Bade akshar':'Larger text'}
+          <input type="checkbox" className="w-6 h-6" defaultChecked={localStorage.getItem('mj.large')==='yes'} onChange={e=>{
+            localStorage.setItem('mj.large',e.target.checked?'yes':'no');
+            document.documentElement.style.fontSize=e.target.checked?'115%':'';
+          }}/>
+        </label>
         {/* Store Category & Type */}
         <div className="p-4 rounded-3xl bg-surface border border-line shadow-xs space-y-3">
           <div className="flex items-center justify-between">

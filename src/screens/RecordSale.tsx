@@ -137,7 +137,7 @@ export const RecordSale: React.FC = () => {
   return (
     <AppShell headerTitle={t('nav.sale')} headerSubtitle={t('home.recordSale.sub')}>
       <div className="space-y-3.5">
-        <button className="bg-brand text-white rounded-2xl p-3 w-full font-bold" onClick={()=>navigate('/book')}>New bill · Khata · Orders</button>
+        <button className="bg-brand text-white rounded-2xl p-3 w-full font-bold" onClick={()=>navigate('/book')}>{t('book.start')}</button>
         {/* Docked Search Field */}
         <SearchField
           value={searchQuery}

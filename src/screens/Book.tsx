@@ -28,7 +28,7 @@ const unit = (l: Line) =>
   l.unit === 'pcs' ? 'piece' : l.unit === 'g' ? 'kg' : 'L';
 
 export default function Book() {
-  const { lang } = useTranslation();
+  const { lang,t:label } = useTranslation();
   const items =
     useLiveQuery(() => db.items.filter((i) => !i.archived).toArray()) ?? [];
   const suppliers = useLiveQuery(() => db.suppliers.toArray()) ?? [];
@@ -251,7 +251,7 @@ export default function Book() {
     );
   }
   return (
-    <AppShell headerTitle="Shop book" headerSubtitle={store}>
+    <AppShell headerTitle={label("book.title")} headerSubtitle={store}>
       <div className="space-y-3">
         <nav className="flex flex-wrap gap-1">
           {tabs.map((t) => (
@@ -260,7 +260,7 @@ export default function Book() {
               className={tab === t ? action : light}
               onClick={() => change(t)}
             >
-              {t}
+              {label("book."+t)}
             </button>
           ))}
         </nav>
@@ -273,7 +273,7 @@ export default function Book() {
           <>
             <div className={box}>
               <h2 className="font-bold text-lg">
-                {order ? 'Purchase order' : 'New bill'}
+                {label(order?"book.purchase":"book.new")}
               </h2>
               {order && (
                 <select
@@ -295,9 +295,7 @@ export default function Book() {
               <input
                 className={field}
                 placeholder={
-                  order
-                    ? 'Supplier name'
-                    : 'Customer name (required for credit)'
+                  label(order?'book.supplier':'book.customer')
                 }
                 maxLength={150}
                 value={party}
@@ -305,7 +303,7 @@ export default function Book() {
               />
               <input
                 className={field}
-                placeholder="Mobile number (optional)"
+                placeholder={label("book.mobile")}
                 type="tel"
                 value={phone}
                 onChange={(e) => contact(e.target.value)}
@@ -314,7 +312,7 @@ export default function Book() {
                 className={field}
                 type="search"
                 value={query}
-                placeholder="Find product"
+                placeholder={label("book.search")}
                 onChange={(e) => search(e.target.value)}
               />
               <div className="max-h-36 overflow-auto">
@@ -420,7 +418,7 @@ export default function Book() {
               {!order && (
                 <>
                   <label>
-                    Discount ₹
+                    {label("book.discount")}
                     <input
                       className={field}
                       type="number"
@@ -440,7 +438,7 @@ export default function Book() {
                         className={mode === m ? action : light}
                         onClick={() => pay(m)}
                       >
-                        {m}
+                        {label("book."+m)}
                       </button>
                     ))}
                   </div>
@@ -463,7 +461,7 @@ export default function Book() {
                 }
                 onClick={() => save(draft)}
               >
-                {order ? 'Save order' : 'Save bill'} · {money(total || 0)}
+                {label(order?"book.saveOrder":"book.saveBill")} · {money(total || 0)}
               </button>
             </div>
           </>
@@ -477,7 +475,7 @@ export default function Book() {
               className={light + ' block'}
               href={generateWhatsAppLink('', report)}
             >
-              Share closing report
+              {label("book.share")}
             </a>
           </section>
         )}
@@ -487,13 +485,13 @@ export default function Book() {
               className={supplier ? light : action}
               onClick={() => wholesale(false)}
             >
-              Customers
+              {label("book.customers")}
             </button>{' '}
             <button
               className={supplier ? action : light}
               onClick={() => wholesale(true)}
             >
-              Suppliers
+              {label("book.suppliers")}
             </button>
             {!accounts.length && (
               <p>
@@ -522,7 +520,7 @@ export default function Book() {
                     {key} · {money(due)}
                   </h3>
                   <details>
-                    <summary>Statement</summary>
+                    <summary>{label("book.statement")}</summary>
                     {rows.map((e) => (
                       <p key={e.id}>
                         {stamp(e)} · {e.kind} {money(e.total)}
@@ -554,14 +552,14 @@ export default function Book() {
                           step=".01"
                           min=".01"
                           max={due / 100}
-                          placeholder="Amount ₹"
+                          placeholder={label("book.amount")}
                         />
                         <select name="pay">
                           <option>Cash</option>
                           <option>UPI</option>
                         </select>
                         <button className={action}>
-                          {supplier ? 'Record payment' : 'Record collection'}
+                          {label(supplier?"book.pay":"book.collect")}
                         </button>
                       </form>
                       {!supplier && (
