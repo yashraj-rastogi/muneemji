@@ -25,7 +25,7 @@ export async function putItemsBulk(items: Item[]): Promise<void> {
 }
 
 export async function archiveItem(id: string): Promise<void> {
-  await db.items.update(id, { archived: true });
+  await db.items.update(id, { archived: true, hiddenByShopType: false });
 }
 
 // ==================== Settings Repo ====================

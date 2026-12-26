@@ -12,7 +12,7 @@ const shape = z.object({
     category:z.enum(['staples','oil_ghee','pulses','spices','snacks','biscuits','beverages','dairy',
       'personal_care','household','stationery_paper','stationery_writing','hardware_tools','hardware_fasteners','electrical','other']),
     baseUnit:z.enum(['g','ml','pcs']),defaultSaleQty:count.positive(),chips:z.array(count),
-    minQty:count,createdAt:count,archived:z.boolean().optional(),emoji:text.optional(),
+    minQty:count,createdAt:count,archived:z.boolean().optional(),hiddenByShopType:z.boolean().optional(),emoji:text.optional(),
     supplierId:id.optional(),catalogueId:id.optional(),packSize:count.optional(),
     sellPricePaise:count.optional(),costPricePaise:count.optional(),
   })),

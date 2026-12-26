@@ -1,3 +1,4 @@
+import { changeShopType } from '../db/shopType';
 import { BackupPanel } from '../components/BackupPanel';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -64,10 +65,20 @@ export const Settings: React.FC = () => {
     await setSetting('shopName', shopName.trim());
   };
 
+  const [changingType, setChangingType] = useState(false);
+  const [typeError, setTypeError] = useState(false);
   const handleShopTypeChange = async (type: ShopType) => {
     triggerHaptic(12);
-    setShopType(type);
-    await setSetting('shopType', type);
+    setChangingType(true);
+    setTypeError(false);
+    try {
+      await changeShopType(type);
+      setShopType(type);
+    } catch {
+      setTypeError(true);
+    } finally {
+      setChangingType(false);
+    }
   };
 
   const handleLangChange = async (newLang: Lang) => {
@@ -198,6 +209,7 @@ export const Settings: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
+                disabled={changingType}
                 onClick={() => handleShopTypeChange(item.id as ShopType)}
                 className={`p-3 rounded-2xl border text-left flex items-start gap-2.5 transition-all ${
                   shopType === item.id
@@ -214,6 +226,7 @@ export const Settings: React.FC = () => {
           </div>
         </div>
 
+        {typeError && <p role="alert">{t('shopType.error')}</p>}
         {/* Wholesale Suppliers Shortcut */}
         <button
           type="button"

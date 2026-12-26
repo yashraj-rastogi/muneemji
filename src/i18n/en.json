@@ -114,6 +114,7 @@
   "prompt.shelfWalk": "Quick shelf walk",
   "prompt.shelfWalkDesc": "Tap quantity if you know it, or skip to finish later.",
   "shopType.kirana": "Kirana & Grocery",
+  "shopType.error": "Could not update starter items. Try again.",
   "shopType.stationery": "Stationery & Books",
   "shopType.hardware": "Hardware & Electrical",
   "shopType.general": "General Store",
