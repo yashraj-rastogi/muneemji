@@ -1,3 +1,4 @@
+import {ShopQuestions} from "../components/ShopQuestions";
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -166,6 +167,7 @@ export const Home: React.FC = () => {
           </div>
         )}
 
+        <ShopQuestions items={items} active={active}/>
         {expiring.map(item=><button className="w-full text-left min-h-14 rounded-xl bg-yellow px-3 font-bold" key={item.id}
           onClick={()=>navigate('/stock/'+item.id)}>{t('home.expiry')} · {item.names[lang]}</button>)}
         <h2 className="text-lg font-bold">{t('home.prompt')}</h2>

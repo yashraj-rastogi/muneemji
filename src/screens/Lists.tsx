@@ -1,3 +1,5 @@
+import {cost,plan} from '../domain/plan';
+import {money,paise} from '../domain/trade';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -137,6 +139,11 @@ export const Lists: React.FC = () => {
 
   // Group selected suggestions for WhatsApp sharing
   const [amounts,setAmounts]=useState<Record<string,number>>({});
+  const [budget,setBudget]=useState(searchParams.get('budget')??'');
+  const proposal=useMemo(()=>plan(paise(budget),reorderSuggestions,movementsByItem,amounts),[budget,reorderSuggestions,movementsByItem,amounts]);
+  const selectedRows=proposal.ranked.filter(r=>selectedForOrder.has(r.id));
+  const totalCost=selectedRows.reduce((n,r)=>n+(r.amount??0),0);
+  const over=!!budget&&(!Number.isFinite(paise(budget))||totalCost>paise(budget)||selectedRows.some(r=>!r.amount));
   const supplierGroups = useMemo(() => {
     const chosen = reorderSuggestions.filter((s) => selectedForOrder.has(s.item.id)).map(s=>({...s,suggestedQty:amounts[s.item.id]??s.suggestedQty}));
     return groupReorderSuggestionsBySupplier(chosen, suppliers);
@@ -200,6 +207,16 @@ export const Lists: React.FC = () => {
         {/* Tab 1: Reorder Suggestions ("Mangwana hai") */}
         {activeTab === 'reorder' && (
           <div className="space-y-3 pb-24">
+            {!!reorderSuggestions.length&&<section className="space-y-2 border border-line bg-surface rounded-2xl p-4">
+              <h3 className="font-bold">Purchase budget · ₹</h3>
+              <div className="flex gap-2">
+                <input className="min-w-0 w-full p-2 bg-canvas rounded-xl" type="number" min="0" step="0.01" placeholder="Optional limit" value={budget} onChange={e=>setBudget(e.target.value)}/>
+                <button className="bg-brand text-white rounded-xl px-4 py-2 disabled:opacity-40" disabled={!(paise(budget)>0)} onClick={()=>setSelectedForOrder(proposal.chosen)}>Prioritise</button>
+              </div>
+              <p>Selected · {money(totalCost)} {selectedRows.some(r=>!r.amount)&&'+ unpriced items'}</p>
+              <p className="text-xs">Prioritise stockouts, missed sales in 30 days, then days of cover. Skip missing costs and near-expiry stock. Edit costs under Stock.</p>
+              {over&&<p role="alert" className="text-danger text-sm">Check costs or adjust selection to fit the budget before sharing.</p>}
+            </section>}
             {reorderSuggestions.length === 0 ? (
               <div className="p-8 rounded-3xl bg-surface border border-line text-center space-y-3">
                 <CheckCircle2 className="w-12 h-12 text-brand mx-auto" />
@@ -214,6 +231,7 @@ export const Lists: React.FC = () => {
               reorderSuggestions.map((sug) => {
                 const { item } = sug;
                 const isSelected = selectedForOrder.has(item.id);
+                const row=proposal.ranked.find(r=>r.id===item.id)!;
                 const localizedName = item.names[lang] || item.names.hi || item.names.en;
                 const sup = item.supplierId ? supplierMap.get(item.supplierId) : undefined;
 
@@ -264,6 +282,7 @@ export const Lists: React.FC = () => {
                         onChange={e=>{const qty=e.target.valueAsNumber;if(Number.isSafeInteger(qty)&&qty>0)setAmounts(a=>({...a,[item.id]:qty}))}}
                         onBlur={e=>e.target.value=String(amounts[item.id]??sug.suggestedQty)}/>
                     </label>
+                    <p className="text-sm">{row.amount?money(row.amount):'Cost missing'} · {row.misses} missed · {formatQty(Math.round(row.daily),item.baseUnit,lang)} / day {row.expiry?' · Check expiry first':''}</p>
                     <div className="p-2.5 rounded-2xl bg-canvas flex items-center justify-between text-xs text-ink">
                       <span className="text-danger font-medium">{sug.reason}</span>
                       <span className="text-[11px] text-ink-muted">
@@ -305,7 +324,7 @@ export const Lists: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShareModalOpen(true)}
-                    disabled={selectedForOrder.size === 0}
+                    disabled={over||!selectedRows.length}
                     className="w-full min-h-[52px] py-3 px-5 rounded-2xl bg-[#25D366] hover:bg-[#20BA5A] disabled:opacity-40 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all"
                   >
                     <Send className="w-4 h-4 stroke-[2.5]" />
@@ -403,6 +422,7 @@ export const Lists: React.FC = () => {
         )}
 
         {/* Tab 3: No Movement */}
+        {activeTab==='noMovement'&&noMovementItems.length>0&&<p className="p-3 rounded-xl bg-brand-soft">Slow inventory at cost · {money(noMovementItems.reduce((sum,r)=>sum+(cost(r.item,r.state.qty??0)??0),0))} · {noMovementItems.filter(r=>!r.item.costPricePaise).length} unpriced. Check expiry before ordering more.</p>}
         {activeTab === 'noMovement' && (
           <div className="space-y-3">
             {noMovementItems.length === 0 ? (
