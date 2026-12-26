@@ -113,3 +113,35 @@ with sync_playwright() as pw:
     p.wait_for_timeout(400)
     assert rows() == original, (rows(), original)
     print("JSON restore on second device passed")
+
+    # Exercise the exact post-scan form without requiring a physical camera.
+    for width, height in [(320, 568), (360, 640), (390, 844)]:
+        p.set_viewport_size({"width": width, "height": height})
+        code = f"8901234567{width}"
+        name = f"Test tea {width}"
+        go(f"stock/new?barcode={code}")
+        p.locator('input[type="text"]').first.fill(name)
+        save = p.locator('button[type="submit"]')
+        assert save.evaluate("""el => {
+          const r = el.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight &&
+            el.contains(document.elementFromPoint(r.left + r.width/2, r.top + r.height/2));
+        }""")
+        save.click()
+        p.wait_for_url("**/stock")
+        assert p.evaluate("""async code => {
+          const database = await new Promise(resolve => {
+            const req = indexedDB.open('MuneemJiDB');
+            req.onsuccess = () => resolve(req.result);
+          });
+          try {
+            const get = (table, key) => new Promise((resolve, reject) => {
+              const req = database.transaction(table).objectStore(table).get(key);
+              req.onsuccess = () => resolve(req.result);
+              req.onerror = () => reject(req.error);
+            });
+            const link = await get('barcodes', code);
+            return (await get('items', link.itemId)).names.en;
+          } finally { database.close(); }
+        }""", code) == name
+    print("Barcode form save and product link passed at three phone sizes")
