@@ -25,6 +25,7 @@
   "stock.countNow": "Record this physical count",
   "stock.delta": "Count adjustment",
   "stock.days": "Estimated cover: {days} days",
+  "stock.RETURN_OUT": "Supplier return",
   "stock.SALE": "Sold",
   "stock.COUNT": "Count",
   "stock.VOID": "Undo",

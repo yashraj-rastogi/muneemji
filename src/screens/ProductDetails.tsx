@@ -1,3 +1,4 @@
+import {paise} from '../domain/trade';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -31,6 +32,7 @@ export const ProductDetails: React.FC = () => {
 
   const suppliers = useLiveQuery(() => db.suppliers.toArray()) || [];
   const [currentQty, setCurrentQty] = useState<number>(0);
+  const [prices,changePrices]=useState(['','','','']);
   const [minQty, setMinQty] = useState<number>(1000);
   const [supplierId, setSupplierId] = useState<string | undefined>(undefined);
   const [counting,setCounting] = useState(false);
@@ -46,6 +48,7 @@ export const ProductDetails: React.FC = () => {
     }
     if (item) {
       setMinQty(item.minQty);
+      changePrices([item.costPricePaise,item.sellPricePaise,item.mrpPaise].map(p=>p===undefined?'':String(p/100)).concat(item.packSize?String(item.packSize):''));
       setSupplierId(item.supplierId);
     }
   }, [item, stockState?.qty]);
@@ -71,6 +74,10 @@ export const ProductDetails: React.FC = () => {
   else if (stockState.qty !== null && stockState.qty <= minQty) status = 'low';
 
   const handleUpdateStock = async () => {
+    const [costPricePaise,sellPricePaise,mrpPaise]=prices.slice(0,3).map(s=>s?paise(s):undefined);
+    const packSize=prices[3]?Number(prices[3]):undefined;
+    if([costPricePaise,sellPricePaise,mrpPaise,packSize].some(n=>n!==undefined&&(!Number.isSafeInteger(n)||n<=0||n>100000000))||
+      (mrpPaise&&sellPricePaise&&sellPricePaise>mrpPaise))return alert('Check prices, MRP and whole pack quantity.');
     triggerHaptic(15);
     try {
       await db.transaction('rw', db.items, db.movements, async () => {
@@ -79,7 +86,7 @@ export const ProductDetails: React.FC = () => {
           if (latest !== movements.length) throw new Error('Changed');
           await recordCount(item.id, currentQty, 'shelfwalk');
         }
-        await db.items.update(item.id, {minQty,supplierId:supplierId || undefined});
+        await db.items.update(item.id, {costPricePaise,sellPricePaise,mrpPaise,packSize,minQty,supplierId:supplierId || undefined});
       });
     } catch {
       setFailed(true);
@@ -204,6 +211,14 @@ export const ProductDetails: React.FC = () => {
           />
         </div>
 
+        <section className="p-4 rounded-3xl bg-surface border border-line space-y-3">
+          <h3 className="font-bold">Prices per {item.baseUnit==='pcs'?'piece':item.baseUnit==='g'?'kg':'litre'} · ₹</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {['Cost','Selling price','MRP','Pack size ('+item.baseUnit+')'].map((label,index)=><label key={label}>{label}
+              <input type="number" min="0" step={index===3?'1':'0.01'} className="w-full p-2 rounded-xl bg-canvas" value={prices[index]} onChange={e=>changePrices(prices.map((p,i)=>i===index?e.target.value:p))}/>
+            </label>)}
+          </div>
+        </section>
         {/* Assigned Supplier */}
         <div className="p-5 rounded-3xl bg-surface border border-line space-y-2 shadow-xs">
           <label
@@ -236,7 +251,7 @@ export const ProductDetails: React.FC = () => {
               {t('stock.'+m.type)} {m.batch?.expiry}
               <div className="text-xs text-ink-muted">{new Date(m.at).toLocaleString()}</div>
             </div>
-            {m.type!=='VOID' && <strong>{m.type==='SALE'?'−':m.type==='STOCK_IN'?'+':''}{formatQty(m.qty,item.baseUnit,lang)}</strong>}
+            {m.type!=='VOID' && <strong>{(m.type==='SALE'||m.type==='RETURN_OUT')?'−':m.type==='STOCK_IN'?'+':''}{formatQty(m.qty,item.baseUnit,lang)}</strong>}
           </div>)}
           {movements.length>limit && <button className="min-h-14" onClick={()=>setLimit(limit+25)}>{t('stock.more')}</button>}
         </section>

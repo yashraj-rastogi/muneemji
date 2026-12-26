@@ -35,7 +35,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
   const { lang, t } = useTranslation();
   const [packs,setPacks]=useState("1");
   const [units,setUnits]=useState("");
-  React.useEffect(()=>{setExpiry("");setPacks("1");setUnits("");setActiveTab(initialTab);if(item)setCustomQty(item.defaultSaleQty)},[item?.id,initialTab]);
+  React.useEffect(()=>{setExpiry("");setPacks("1");setUnits(item?.packSize?String(item.packSize):"");setActiveTab(initialTab);if(item)setCustomQty(item.defaultSaleQty)},[item?.id,initialTab]);
   const [expiry,setExpiry] = useState('');
   const [activeTab, setActiveTab] = useState<SheetTab>(initialTab);
   const [customQty, setCustomQty] = useState<number>(() => {

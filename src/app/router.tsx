@@ -1,5 +1,6 @@
 import { lazy } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
+const Book = lazy(() => import("../screens/Book"));
 const Home = lazy(() => import('../screens/Home').then(module => ({default:module.Home})));
 const RecordSale = lazy(() => import('../screens/RecordSale').then(module => ({default:module.RecordSale})));
 const ManageStock = lazy(() => import('../screens/ManageStock').then(module => ({default:module.ManageStock})));
@@ -17,6 +18,7 @@ const ScanBarcode = lazy(() => import('../screens/ScanBarcode').then(module => (
 
 export const router = createBrowserRouter([
   { path: '/', element: <Home /> },
+  { path: '/book', element: <Book /> },
   { path: '/sale', element: <RecordSale /> },
   { path: '/stock', element: <ManageStock /> },
   { path: '/stock/new', element: <AddProduct /> },

@@ -1,3 +1,4 @@
+import {entrySchema} from '../domain/trade';
 import { z } from 'zod';
 import { db, inDemo } from './schema';
 import { getStockState } from '../domain/stock';
@@ -14,15 +15,16 @@ const shape = z.object({
     baseUnit:z.enum(['g','ml','pcs']),defaultSaleQty:count.positive(),chips:z.array(count),
     minQty:count,createdAt:count,archived:z.boolean().optional(),hiddenByShopType:z.boolean().optional(),emoji:text.optional(),
     supplierId:id.optional(),catalogueId:id.optional(),packSize:count.optional(),
-    sellPricePaise:count.optional(),costPricePaise:count.optional(),
+    mrpPaise:count.optional(),sellPricePaise:count.optional(),costPricePaise:count.optional(),
   })),
   movements:z.array(z.object({
-    id,shopId:id,itemId:id,type:z.enum(['SALE','STOCK_IN','COUNT','KHATAM','MISSED','VOID']),
+    id,shopId:id,itemId:id,type:z.enum(['SALE','RETURN_OUT','STOCK_IN','COUNT','KHATAM','MISSED','VOID']),
     qty:count,at:count,source:z.enum(['tap','chips','shelfwalk','gemma','scan','seed','system']),
     refId:id.optional(),note:text.optional(),batch:z.object({expiry:text.optional(),lot:text.optional()}).optional(),
   })),
   suppliers:z.array(z.object({id,shopId:id,name:text,leadTimeDays:count,whatsapp:text.optional()})),
   barcodes:z.array(z.object({code:id,itemId:id,createdAt:count})),
+  book:z.array(entrySchema).default([]),
   settings:z.array(z.object({key:id,value:z.union([text,count,z.boolean()])})),
 });
 export type Backup = z.infer<typeof shape>;
@@ -30,10 +32,12 @@ export type Backup = z.infer<typeof shape>;
 export function validateBackup(input: unknown) {
   const data = shape.parse(input);
   for (const ids of [data.items.map(x=>x.id),data.movements.map(x=>x.id),data.suppliers.map(x=>x.id),
-    data.barcodes.map(x=>x.code),data.settings.map(x=>x.key)]) {
+    data.book.map(x=>x.id),data.barcodes.map(x=>x.code),data.settings.map(x=>x.key)]) {
     if (new Set(ids).size !== ids.length) throw new Error('Duplicate key');
   }
   const items = new Set(data.items.map(x=>x.id));
+  const docs=new Set(data.book.map(e=>e.id));
+  for(const e of data.book) if(e.lines.some(l=>!items.has(l.item))||(e.against&&!docs.has(e.against))) throw Error('Broken book reference');
   const ledger = new Map(data.movements.map(m=>[m.id,m]));
   for (const row of [...data.movements,...data.barcodes]) {
     if (!items.has(row.itemId)) throw new Error('Missing product');
@@ -62,6 +66,7 @@ export async function snapshot() {
     format:'MuneemJi',version:1,created:Date.now(),
     items:await db.items.toArray(),movements:await db.movements.toArray(),
     suppliers:await db.suppliers.toArray(),barcodes:await db.barcodes.toArray(),
+    book:await db.book.toArray(),
     settings:await db.settings.toArray(),
   }));
 }
@@ -78,6 +83,7 @@ export async function restore(input: unknown) {
     await db.movements.bulkAdd(data.movements);
     await db.suppliers.bulkAdd(data.suppliers);
     await db.barcodes.bulkAdd(data.barcodes);
+    await db.book.bulkAdd(data.book);
     await db.settings.bulkPut(data.settings);
   });
 }

@@ -163,6 +163,7 @@ async function appendVoid(movementId: string): Promise<Movement> {
     throw new Error(`Movement ${movementId} not found`);
   }
 
+  if(target.note?.startsWith('book:')) throw Error('Return through Bills');
   if (target.type === 'VOID') throw new Error('Cannot undo a reversal');
   const prior = await db.movements.where('refId').equals(target.id).first();
   if (prior) return prior;

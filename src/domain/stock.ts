@@ -97,7 +97,7 @@ export function getStockState(
     const m = activeMovements[i];
     if (m.type === 'STOCK_IN') {
       currentQty += m.qty;
-    } else if (m.type === 'SALE') {
+    } else if (m.type === 'SALE' || m.type === 'RETURN_OUT') {
       currentQty -= m.qty;
     }
     // MISSED does not affect current stock
@@ -121,7 +121,7 @@ export function remainingLots(rows: Movement[]) {
     if (m.type==='KHATAM') { lots.length=0; continue; }
     if (m.type==='MISSED') continue;
     const delta=m.type==='COUNT' ? m.qty-lots.reduce((n,l)=>n+l.qty,0)
-      : m.type==='SALE' ? -m.qty : m.qty;
+      : (m.type==='SALE'||m.type==='RETURN_OUT') ? -m.qty : m.qty;
     if (delta>0) {
       lots.push({qty:delta,expiry:m.batch?.expiry});
       lots.sort((a,b)=>(a.expiry??'9999-99').localeCompare(b.expiry??'9999-99'));

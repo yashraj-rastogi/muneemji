@@ -9,7 +9,7 @@ export type Category =
   | 'stationery_paper' | 'stationery_writing'
   | 'hardware_tools' | 'hardware_fasteners' | 'electrical' | 'other';
 
-export type MovementType = 'SALE' | 'STOCK_IN' | 'COUNT' | 'KHATAM' | 'MISSED' | 'VOID';
+export type MovementType = 'SALE' | 'RETURN_OUT' | 'STOCK_IN' | 'COUNT' | 'KHATAM' | 'MISSED' | 'VOID';
 export type MovementSource = 'tap' | 'chips' | 'shelfwalk' | 'gemma' | 'scan' | 'seed' | 'system';
 
 export interface Item {
@@ -26,6 +26,7 @@ export interface Item {
   minQty: number;             // base units; low-stock threshold
   packSize?: number;          // base units per distributor pack (for rounding)
   supplierId?: string;
+  mrpPaise?: number;
   sellPricePaise?: number;    // reserved
   costPricePaise?: number;    // reserved
   createdAt: number;
@@ -95,6 +96,7 @@ export class MuneemJiDB extends Dexie {
   suppliers!: Table<Supplier, string>;
   barcodes!: Table<BarcodeMap, string>;
   photoQueue!: Table<PhotoJob, string>;
+  book!: Table<import('../domain/trade').Entry, string>;
   settings!: Table<Setting, string>;
 
   constructor(name = 'MuneemJiDB') {
@@ -110,6 +112,7 @@ export class MuneemJiDB extends Dexie {
     this.version(2).stores({
       movements: 'id, shopId, itemId, [itemId+at], at, type, source, refId',
     });
+    this.version(3).stores({ book:'id, at, kind, party, against' });
   }
 }
 

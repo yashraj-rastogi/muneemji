@@ -68,7 +68,7 @@ export const RecordSale: React.FC = () => {
     }
 
     const sales = movements
-      .filter((m) => m.type === 'SALE' && m.at >= new Date().setHours(0,0,0,0) && !voidedIds.has(m.id))
+      .filter((m) => !m.note?.startsWith('book:') && m.type === 'SALE' && m.at >= new Date().setHours(0,0,0,0) && !voidedIds.has(m.id))
       .sort((a, b) => b.at - a.at);
 
     return sales[0] || null;
@@ -137,6 +137,7 @@ export const RecordSale: React.FC = () => {
   return (
     <AppShell headerTitle={t('nav.sale')} headerSubtitle={t('home.recordSale.sub')}>
       <div className="space-y-3.5">
+        <button className="bg-brand text-white rounded-2xl p-3 w-full font-bold" onClick={()=>navigate('/book')}>New bill · Khata · Orders</button>
         {/* Docked Search Field */}
         <SearchField
           value={searchQuery}
