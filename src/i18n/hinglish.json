@@ -1,4 +1,11 @@
 {
+  "bill.check": "Item aur base unit ki matra check karein ya row hatayein.",
+  "bill.verified": "Maine item aur matra check kar li hai",
+  "bill.product": "List se item chunein",
+  "bill.failed": "Save nahi hua. Stock check karke dobara try karein.",
+  "bill.duplicate": "Ye photo pehle hi import ho chuki hai.",
+  "bill.sample": "Practice · Stock nahi badlega",
+  "bill.done": "Practice khatam karein",
   "demo.failed": "Demo update nahi hua. Dobara try karein.",
   "demo.reset": "Demo dukaan saaf karein?",
   "demo.info": "Demo badalne ke liye dukaan chunein. Aapki dukaan alag rahegi.",

@@ -1,4 +1,11 @@
 {
+  "bill.check": "Verify product and quantity in base units, or remove this row.",
+  "bill.verified": "I checked this product and quantity",
+  "bill.product": "Choose an existing product",
+  "bill.failed": "Could not save. Check stock and retry.",
+  "bill.duplicate": "This image was already imported.",
+  "bill.sample": "Practice only · No inventory changes",
+  "bill.done": "Finish practice",
   "demo.failed": "Demo update failed. Retry.",
   "demo.reset": "Clear the separate demo shop?",
   "demo.info": "Choose a sample shop to replace the demo. Your own shop stays separate.",
