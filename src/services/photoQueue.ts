@@ -29,7 +29,7 @@ async function extract(job: PhotoJob): Promise<ExtractedBillItem[]> {
   const response = await fetch('/api/gemma/parse-bill', {
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({imageBase64,mimeType,lang,shopType}),
-    signal:AbortSignal.timeout(35000),
+    signal:AbortSignal.timeout(65000),
   });
   if (!response.ok) throw new Error('Service');
   const result = await response.json();
@@ -50,7 +50,7 @@ export async function processJob(id: string, request = extract) {
       await db.photoQueue.update(id,{status:'failed',error:'missing'});
       return;
     }
-    await db.photoQueue.update(id,{status:'processing',lease,nextAt:Date.now()+60000});
+    await db.photoQueue.update(id,{status:'processing',lease,nextAt:Date.now()+90000});
     return current;
   });
   if (!job) return;

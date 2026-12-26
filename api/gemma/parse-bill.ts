@@ -1,7 +1,7 @@
 import { callGeminiApi, failure, BillExtractSchema } from '../_lib/gemma.js';
 
 export const config = {
-  maxDuration: 30,
+  maxDuration: 60,
 };
 
 export default async function handler(req: any, res: any) {
