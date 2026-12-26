@@ -95,6 +95,7 @@ export const AddProduct: React.FC = () => {
 
   return (
     <AppShell
+      showNav={false}
       headerTitle={t('stock.addProduct')}
       headerRightAction={
         <button
@@ -106,7 +107,7 @@ export const AddProduct: React.FC = () => {
         </button>
       }
     >
-      <form onSubmit={handleSave} className="space-y-4 pb-20">
+      <form onSubmit={handleSave} className="space-y-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         {/* Barcode Link Badge */}
         {barcodeParam && (
           <div className="p-3.5 rounded-2xl bg-brand-soft border border-brand/30 flex items-center gap-2.5">
@@ -250,7 +251,7 @@ export const AddProduct: React.FC = () => {
         </div>
 
         {/* Submit Button */}
-        <div className="fixed bottom-0 left-0 right-0 z-30 bg-surface/98 backdrop-blur-lg border-t border-line p-4 pb-[env(safe-area-inset-bottom)]">
+        <div className="fixed bottom-0 left-0 right-0 z-30 bg-surface/98 backdrop-blur-lg border-t border-line px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <div className="max-w-md mx-auto">
             <button
               type="submit"
