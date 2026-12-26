@@ -27,7 +27,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
   mode = 'sale',
   showCategory = false,
 }) => {
-  const { lang } = useTranslation();
+  const { lang, t } = useTranslation();
   const [isFlashing, setIsFlashing] = useState(false);
 
   // Determine localized name
@@ -65,7 +65,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
   return (
     <div
       onClick={() => onClickRow && onClickRow(item)}
-      className={`relative flex items-center gap-3.5 p-3 rounded-2xl bg-surface border transition-all duration-200 cursor-pointer ${
+      className={`mj-product relative flex items-center gap-2 p-2.5 rounded-2xl bg-surface border transition-all duration-200 cursor-pointer ${
         isFlashing
           ? 'bg-brand-soft border-brand scale-[1.01] shadow-md ring-2 ring-brand/30'
           : 'border-line/70 hover:border-brand/30 shadow-xs'
@@ -79,7 +79,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
       {/* Product Details */}
       <div className="flex-1 min-w-0 pr-1">
         <div className="flex items-baseline gap-2">
-          <h3 className="text-base font-bold text-ink truncate leading-tight">
+          <h3 className="text-base font-bold text-ink break-words leading-tight">
             {localizedName}
           </h3>
           {stockState && <ConfidenceDot confidence={stockState.confidence} />}
@@ -111,7 +111,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
 
           {stockState?.negative && (
             <span className="text-[11px] font-semibold text-danger bg-danger/10 px-1.5 py-0.5 rounded">
-              Ginti kar lo
+              {t('stock.unknown')}
             </span>
           )}
         </div>
@@ -145,7 +145,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
               onClick={handleMoreClick}
               className="min-h-[44px] px-3.5 py-2 rounded-xl bg-blue-soft text-blue font-semibold text-sm hover:bg-blue/20 active:scale-95 transition-transform"
             >
-              + Stock
+              + {t('nav.stock')}
             </button>
             <button
               type="button"

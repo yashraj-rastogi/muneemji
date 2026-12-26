@@ -156,6 +156,7 @@ MuneemJi is designed to work completely without an internet connection:
 
 In accordance with hackathon guidelines, all external libraries, icons, fonts, and frameworks used in MuneemJi are gratefully acknowledged:
 
+- **Fontsource** — Fredoka, Plus Jakarta Sans and Noto Sans Devanagari variable fonts (SIL OFL)
 - **fake-indexeddb** — IndexedDB implementation for database regression tests
 - **React & React DOM** — Meta Open Source (MIT)
 - **Vite & @vitejs/plugin-react** — Evan You & Vite contributors (MIT)

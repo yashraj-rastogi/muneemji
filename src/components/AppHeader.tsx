@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Store, Settings as SettingsIcon, Languages, ChevronDown } from 'lucide-react';
+import { ShopMark } from './ShopMark';
+import { Settings as SettingsIcon, Languages, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../i18n';
 import { OfflinePill } from './OfflinePill';
@@ -38,14 +39,14 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       <div className="max-w-md mx-auto flex items-center justify-between gap-2">
         {/* Brand / Title */}
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-brand-soft text-brand-dark flex items-center justify-center shrink-0">
-            <Store className="w-5 h-5 stroke-[2.25]" />
+          <div className="w-10 h-10 text-brand-dark flex items-center justify-center shrink-0">
+            <ShopMark />
           </div>
           <div className="min-w-0">
             <h1 className="text-base font-bold text-ink leading-tight truncate">
               {title || t('app.title')}
             </h1>
-            <p className="text-[11px] text-ink-muted leading-tight truncate">
+            <p className="text-xs text-ink-muted leading-tight truncate">
               {subtitle || t('app.subtitle')}
             </p>
           </div>
@@ -60,7 +61,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <button
               type="button"
               onClick={() => setLangMenuOpen(!langMenuOpen)}
-              className="h-8.5 px-2 rounded-xl bg-canvas hover:bg-line/40 border border-line text-xs font-semibold text-ink flex items-center gap-1 active:scale-95 transition-transform"
+              className="h-11 px-2 rounded-xl bg-canvas hover:bg-line/40 border border-line text-xs font-semibold text-ink flex items-center gap-1 active:scale-95 transition-transform"
             >
               <Languages className="w-3.5 h-3.5 text-brand-dark" />
               <span>{langLabels[lang]}</span>
@@ -91,7 +92,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               type="button"
               onClick={() => navigate('/more')}
               aria-label="Settings and More"
-              className="w-8.5 h-8.5 rounded-xl bg-canvas hover:bg-line/40 border border-line flex items-center justify-center text-ink-muted hover:text-ink active:scale-90"
+              className="w-11 h-11 rounded-xl bg-canvas hover:bg-line/40 border border-line flex items-center justify-center text-ink-muted hover:text-ink active:scale-90"
             >
               <SettingsIcon className="w-4 h-4" />
             </button>

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #0AA66B;
-  --color-brand-dark: #078456;
+  --color-brand: #065F46;
+  --color-brand-dark: #065F46;
   --color-brand-soft: #DDF5E9;
   
   --color-sky: #DFF3FC;
@@ -15,12 +15,12 @@
   --color-yellow: #FFD34F;
   --color-orange: #FF875D;
   
-  --color-canvas: #F7F9F8;
+  --color-canvas: #FFF8E7;
   --color-surface: #FFFFFF;
   --color-surface-warm: #FFFDF7;
   
-  --color-ink: #12304F;
-  --color-ink-muted: #5D7185;
+  --color-ink: #20231F;
+  --color-ink-muted: #515651;
   --color-line: #DCE7EC;
   
   --color-success: #16865D;
@@ -34,23 +34,23 @@
   --radius-xl: 20px;
   --radius-pill: 9999px;
 
-  --font-sans: 'Inter', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Jakarta', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, sans-serif;
 }
 
 :root {
-  --color-brand-green: #0AA66B;
-  --color-brand-green-dark: #078456;
+  --color-brand-green: #065F46;
+  --color-brand-green-dark: #065F46;
   --color-brand-green-soft: #DDF5E9;
   --color-sky: #DFF3FC;
   --color-sky-strong: #72B9E8;
   --color-blue: #378CF4;
   --color-blue-soft: #E8F2FF;
   --color-lilac: #9987F5;
-  --color-canvas: #F7F9F8;
+  --color-canvas: #FFF8E7;
   --color-surface: #FFFFFF;
   --color-surface-warm: #FFFDF7;
-  --color-text: #12304F;
-  --color-text-muted: #5D7185;
+  --color-text: #20231F;
+  --color-text-muted: #515651;
   --color-border: #DCE7EC;
   --color-success: #16865D;
   --color-warning: #B66A00;
@@ -63,8 +63,8 @@ html, body {
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   font-family: var(--font-sans);
-  background-color: #F7F9F8;
-  color: #12304F;
+  background-color: #FFF8E7;
+  color: #20231F;
   height: 100%;
   margin: 0;
   padding: 0;
@@ -93,3 +93,37 @@ html, body {
 .active-press:active {
   transform: scale(0.96);
 }
+
+@font-face{font-family:Jakarta;src:url("@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Fredoka;src:url("@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Noto Sans Devanagari";src:url("@fontsource-variable/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-wght-normal.woff2");font-weight:100 900;font-display:swap}
+h1,h2,.mj-card h3{font-family:Fredoka,var(--font-sans)}
+header.sticky,nav.fixed{border-color:#20231f;border-width:0 0 2px;background:#fffdf5}
+nav.fixed{border-width:2px 0 0}
+nav a[aria-current=page]>div{background:#ffc83d;color:#20231f;border:2px solid;padding:3px 12px;box-shadow:1px 2px}
+.mj-hero,.mj-card,.mj-tool,.mj-product,.mj-hero button,.mj-welcome button,.mj-sell{
+ border:2px solid #20231f;box-shadow:3px 3px 0 #20231f;border-radius:19px;color:#20231f}
+.mj-hero{background-color:#065f46;background-image:linear-gradient(90deg,#ffffff09 50%,transparent 50%),linear-gradient(#ffffff09 50%,transparent 50%);background-size:26px 26px;padding:16px;color:white}
+.mj-hero button{background:#fff9e9;border-radius:13px;box-shadow:2px 2px #20231f;font-size:12px;font-weight:700;padding:6px 2px}
+.mj-hero button:first-child{background:#90ebbd}
+.mj-hero button:nth-child(2){background:#ffce52}
+.mj-card{padding:13px}
+.mj-green{background:#ff8858}
+.mj-blue,.mj-sell{background:#cdf579}
+.mj-lilac{background:#ffd05d}
+.mj-card>div:first-child>div:first-child,.mj-product>div:first-child{background:#fffbec;border:1.5px solid #20231f;color:#20231f}
+.mj-card h3{font-size:20px}
+.mj-card p{color:#303229;font-size:13px}
+.mj-tool{display:grid;justify-items:center;align-content:center;min-height:82px;font-size:14px;font-weight:700;gap:5px}
+.mj-product{box-shadow:1px 2px 0;border-width:1.5px}
+.mj-welcome button{margin-block:6px}
+.mj-card:active,.mj-tool:active,.mj-sell:active,.mj-hero button:active{transform:translate(2px,2px);box-shadow:none}
+:focus-visible{outline:3px solid #2453ad;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[role="tablist"] button{min-width:0;overflow-wrap:anywhere}
+[role="tablist"] button[aria-selected=true]{background:#ffcd4a;color:#20231f}
+.mj-product h3{overflow-wrap:anywhere}
+@media(max-width:400px){[role="tablist"] button svg{display:none}.mj-product>div:first-child{width:40px;height:44px;font-size:22px}}
+header.sticky h1{font-size:18px}
+@media(min-width:768px){body{background:radial-gradient(#065f461a 1px,transparent 1px) 0 0/20px 20px,#fff8e7}
+#root{max-width:540px;margin:auto;box-shadow:0 0 30px #20231f14}}

@@ -31,6 +31,7 @@ export const SnapToStock: React.FC = () => {
   const key = useRef('');
   const saving = useRef(false);
   const [practice, setPractice] = useState(false);
+  const gallery = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const inventory = useLiveQuery(() => db.items.filter((i) => !i.archived).toArray()) || [];
@@ -136,7 +137,7 @@ export const SnapToStock: React.FC = () => {
 
   return (
     <AppShell
-      headerTitle="Snap to Stock · Gemma 4"
+      headerTitle={t('snap.title')}
       showNav={false}
       headerRightAction={
         snapState === 'review' ? (
@@ -179,20 +180,21 @@ export const SnapToStock: React.FC = () => {
                 </div>
               </div>
             ))}
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-soft/90 via-sky/50 to-surface border border-line text-center space-y-4 shadow-xs">
+            <div className="p-5 rounded-3xl bg-[#ffe1ee] border border-line text-center space-y-4 shadow-xs">
               <div className="w-20 h-20 rounded-3xl bg-surface border border-brand/20 flex items-center justify-center text-4xl mx-auto shadow-xs">
                 📸
               </div>
 
               <div>
                 <h2 className="text-xl font-bold text-ink leading-tight">
-                  Bill or Shelf Photo to Stock
+                  {t('snap.title')}
                 </h2>
                 <p className="text-xs text-ink-muted mt-1.5 leading-relaxed max-w-xs mx-auto">
-                  Powered by Google Gemma 4. Read printed distributor invoices, handwritten lists, or shelf photos directly into stock.
+                  {t('snap.help')}
                 </p>
               </div>
 
+              <input ref={gallery} type="file" accept="image/*" onChange={handleFileChange} className="hidden"/>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -209,16 +211,16 @@ export const SnapToStock: React.FC = () => {
                   className="min-h-[56px] px-6 rounded-2xl bg-brand hover:bg-brand-dark text-white font-bold text-base shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all"
                 >
                   <Camera className="w-5 h-5 stroke-[2.5]" />
-                  <span>Take Bill Photo</span>
+                  <span>{t('snap.camera')}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={handleCaptureClick}
-                  className="min-h-[46px] px-4 rounded-xl border border-line bg-surface hover:bg-line/20 text-ink font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95"
+                  onClick={()=>gallery.current?.click()}
+                  className="min-h-[56px] px-4 rounded-xl border border-line bg-surface hover:bg-line/20 text-ink font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95"
                 >
                   <Upload className="w-4 h-4 text-ink-muted" />
-                  <span>Choose from Gallery</span>
+                  <span>{t('snap.choose')}</span>
                 </button>
               </div>
             </div>
@@ -228,7 +230,7 @@ export const SnapToStock: React.FC = () => {
               <div>
                 <div className="text-xs font-bold text-ink flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-lilac" />
-                  <span>Quick Hackathon Test Bill</span>
+                  <span>{t('snap.sample')}</span>
                 </div>
                 <div className="text-[11px] text-ink-muted mt-0.5">
                   {t('bill.sample')}
@@ -240,7 +242,7 @@ export const SnapToStock: React.FC = () => {
                 onClick={handleLoadSampleBill}
                 className="px-3 py-2 rounded-xl bg-lilac text-white font-bold text-xs shrink-0 active:scale-95 shadow-xs"
               >
-                Load Sample
+                {t('snap.load')}
               </button>
             </div>
           </div>
@@ -304,7 +306,7 @@ export const SnapToStock: React.FC = () => {
             <div className="flex items-center justify-between px-1">
               <div>
                 <h3 className="text-base font-bold text-ink leading-tight">
-                  Review Extracted Items ({extractedRows.length})
+                  {t('snap.review')} ({extractedRows.length})
                 </h3>
                 <p className="text-xs text-ink-muted">
                   {t(practice ? 'bill.sample' : 'bill.check')}

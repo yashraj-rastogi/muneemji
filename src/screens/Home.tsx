@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
-import { getStockState } from '../domain/stock';
+import { ShopMark } from '../components/ShopMark';
+import { getStockState, filterVoidMovements } from '../domain/stock';
 import { isLow, isNotMoving } from '../domain/lists';
 import { useTranslation } from '../i18n';
 import { AppShell } from '../components/AppShell';
@@ -12,16 +13,16 @@ import {
   ShoppingBag,
   Package,
   Sparkles,
-  AlertTriangle,
-  Clock,
-  CheckCircle2,
+  ScanBarcode, Camera,
+
+
   PlusCircle,
 } from 'lucide-react';
 import { updateAppBadge } from '../services/notifications';
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const [shopName, setShopName] = useState<string>('');
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [dismissedInstall, setDismissedInstall] = useState(false);
@@ -95,6 +96,15 @@ export const Home: React.FC = () => {
     return { lowStockCount: lowCount, noMovementCount: deadCount };
   }, [items, movementsByItem]);
 
+  const jobs = useLiveQuery(()=>db.photoQueue.count()) ?? 0;
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const active = filterVoidMovements(movements);
+  const sold = active.filter(m=>m.type==='SALE' && m.at>=today.getTime()).length;
+  const soon = new Date(today.getFullYear(),today.getMonth()+1,1);
+  const cutoff = soon.getFullYear()+'-'+String(soon.getMonth()+1).padStart(2,'0');
+  const expiring = items.filter(i=>getStockState(movementsByItem.get(i.id)??[]).qty &&
+    filterVoidMovements(movementsByItem.get(i.id)??[]).some(m=>m.batch?.expiry && m.batch.expiry<=cutoff));
   // Sync PWA App Badge with running-low item count
   useEffect(() => {
     updateAppBadge(lowStockCount);
@@ -103,24 +113,22 @@ export const Home: React.FC = () => {
   return (
     <AppShell headerSubtitle={shopName || t('app.subtitle')}>
       <div className="space-y-5">
-        {/* Warm Greeting with Contained Illustration */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-soft/80 via-sky/60 to-surface border border-line/70 p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0 z-10">
-              <h2 className="text-xl font-bold text-ink leading-tight">
-                {t('home.greeting')}
-              </h2>
-              <p className="text-xs text-ink-muted mt-1 leading-snug">
-                {t('home.greetingSub')}
-              </p>
+        <section className="mj-hero">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-bold">{shopName || t('app.subtitle')}</p>
+              <h2 className="text-3xl font-bold leading-tight">{t('home.greeting')}</h2>
             </div>
-
-            {/* Contained Shop Illustration */}
-            <div className="shrink-0 w-20 h-20 rounded-2xl bg-surface/90 border border-brand/20 flex items-center justify-center text-4xl shadow-xs select-none">
-              🏪
-            </div>
+            <div className="w-17 rotate-6 shrink-0"><ShopMark /></div>
           </div>
-        </div>
+          <div className="grid grid-cols-3 gap-2 mt-3">
+            {[[sold,t('home.today'),'/sale'],[lowStockCount,t('status.low'),'/lists?tab=low'],
+              [noMovementCount,t('status.noMovement'),'/lists?tab=noMovement']].map(([count,label,url])=>
+              <button key={url} onClick={()=>navigate(String(url))}>
+                <strong className="block text-2xl">{count}</strong>{label}
+              </button>)}
+          </div>
+        </section>
 
         {/* PWA Install Banner */}
         {installPrompt && !dismissedInstall && (
@@ -157,77 +165,12 @@ export const Home: React.FC = () => {
           </div>
         )}
 
-        {/* Quick Alerts Section */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs font-bold text-ink-muted uppercase tracking-wider">
-              {t('alerts.title')}
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            {/* Low Stock Alert */}
-            <button
-              type="button"
-              onClick={() => navigate('/lists?tab=low')}
-              className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all duration-150 active:scale-98 ${lowStockCount > 0
-                  ? 'bg-[#FFF5E5] border-[#FFE0B2] text-[#8A5000] shadow-xs hover:border-[#FFD08A]'
-                  : 'bg-surface border-line text-ink-muted'
-                }`}
-            >
-              <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${lowStockCount > 0 ? 'bg-[#FFE8CC] text-[#8A5000]' : 'bg-canvas text-ink-muted'
-                  }`}
-              >
-                <AlertTriangle className="w-5 h-5 stroke-[2.25]" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-lg font-bold leading-tight tabular-nums">
-                  {lowStockCount}
-                </div>
-                <div className="text-[11px] font-semibold truncate leading-tight mt-0.5">
-                  {t('status.low')}
-                </div>
-              </div>
-            </button>
-
-            {/* No Movement Alert */}
-            <button
-              type="button"
-              onClick={() => navigate('/lists?tab=noMovement')}
-              className={`p-3.5 rounded-2xl border text-left flex items-center gap-3 transition-all duration-150 active:scale-98 ${noMovementCount > 0
-                  ? 'bg-sky/60 border-sky-strong/30 text-ink shadow-xs hover:border-sky-strong/50'
-                  : 'bg-surface border-line text-ink-muted'
-                }`}
-            >
-              <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${noMovementCount > 0 ? 'bg-sky text-ink' : 'bg-canvas text-ink-muted'
-                  }`}
-              >
-                <Clock className="w-5 h-5 stroke-[2.25]" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-lg font-bold leading-tight tabular-nums">
-                  {noMovementCount}
-                </div>
-                <div className="text-[11px] font-semibold truncate leading-tight mt-0.5">
-                  {t('status.noMovement')}
-                </div>
-              </div>
-            </button>
-          </div>
-
-          {lowStockCount === 0 && noMovementCount === 0 && (
-            <div className="p-3 rounded-2xl bg-surface border border-line flex items-center gap-2.5 text-xs text-ink-muted">
-              <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
-              <span>{t('alerts.allGood')}</span>
-            </div>
-          )}
-        </div>
-
+        {expiring.map(item=><button className="w-full text-left min-h-14 rounded-xl bg-yellow px-3 font-bold" key={item.id}
+          onClick={()=>navigate('/stock/'+item.id)}>{t('home.expiry')} · {item.names[lang]}</button>)}
+        <h2 className="text-lg font-bold">{t('home.prompt')}</h2>
         {/* Hero Core Action Cards */}
-        <div className="space-y-3 pt-1">
-          {/* 1. Record Sale */}
+        <div className="space-y-3 -mt-3">
+
           <ActionCard
             title={t('home.recordSale')}
             subtitle={t('home.recordSale.sub')}
@@ -252,10 +195,14 @@ export const Home: React.FC = () => {
             icon={<Sparkles className="w-6 h-6 stroke-[2.25]" />}
             onClick={() => navigate('/lists')}
             variant="lilac"
-            badge={lowStockCount > 0 ? `${lowStockCount} items` : undefined}
+
           />
         </div>
 
+        <div className="grid grid-cols-2 gap-3">
+          <button className="mj-tool bg-[#ffb1d0]" onClick={()=>navigate('/snap')}><Camera/>{t('home.receipts')}{jobs ? ' ('+jobs+')':''}</button>
+          <button className="mj-tool bg-white" onClick={()=>navigate('/scan')}><ScanBarcode/>{t('home.scan')}</button>
+        </div>
         {/* Empty state prompt if 0 items */}
         {items.length === 0 && (
           <div className="p-6 rounded-3xl bg-surface border border-dashed border-brand/40 text-center space-y-3">

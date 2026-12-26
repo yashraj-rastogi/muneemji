@@ -32,6 +32,8 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, []);
 
+  useEffect(() => { document.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : lang; }, [lang]);
+
   const setLang = async (newLang: Lang) => {
     setLangState(newLang);
     await setSetting('lang', newLang);
