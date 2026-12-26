@@ -17,7 +17,9 @@ export const App: React.FC = () => {
   }, []);
   return (
     <I18nProvider>
-      <RouterProvider router={router} />
+      <React.Suspense fallback={<progress aria-label="MuneemJi" className="w-full accent-brand" />}>
+        <RouterProvider router={router} />
+      </React.Suspense>
     </I18nProvider>
   );
 };

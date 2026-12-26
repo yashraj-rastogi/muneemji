@@ -51,7 +51,7 @@ export async function recordStockIn(
     qty,
     at: Date.now(),
     source,
-    batch,
+    ...(batch ? { batch } : {}),
   };
 
   await db.movements.put(movement);
