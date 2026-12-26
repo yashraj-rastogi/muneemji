@@ -1,4 +1,4 @@
-import { callGeminiApi, cleanJsonOutput, BillExtractSchema } from '../_lib/gemma.js';
+import { callGeminiApi, failure, BillExtractSchema } from '../_lib/gemma.js';
 
 export const config = {
   maxDuration: 30,
@@ -48,22 +48,14 @@ Return exactly this JSON shape:
   "warnings": [string]
 }`;
 
-    const rawOutput = await callGeminiApi(prompt, imageBase64, mimeType);
-    const cleanedJson = cleanJsonOutput(rawOutput);
-    const parsed = JSON.parse(cleanedJson);
-    const validated = BillExtractSchema.parse(parsed);
+    const validated = await callGeminiApi(BillExtractSchema, prompt, imageBase64, mimeType);
 
     // Filter out rows with empty name_guess
     validated.items = validated.items.filter((item) => item.name_guess && item.name_guess.trim().length > 0);
 
     return res.status(200).json({ ok: true, data: validated });
-  } catch (error: any) {
-
-    const isRateLimit = error.message && error.message.includes('429');
-    return res.status(isRateLimit ? 429 : 500).json({
-      ok: false,
-      error: 'Failed to process document photo',
-      code: isRateLimit ? 'rate_limit' : 'processing_failed',
-    });
+  } catch (error) {
+    const {status, code} = failure(error);
+    return res.status(status).json({ok:false, code, error:'Unable to complete AI request'});
   }
 }
