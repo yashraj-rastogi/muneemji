@@ -62,6 +62,9 @@ export interface BarcodeMap {
 export interface PhotoJob {
   id: string;
   blob?: Blob;
+  lease?: string;
+  nextAt?: number;
+  attempts?: number;
   mimeType: string;
   lang: Lang;
   shopType: ShopType;
@@ -93,8 +96,8 @@ export class MuneemJiDB extends Dexie {
   photoQueue!: Table<PhotoJob, string>;
   settings!: Table<Setting, string>;
 
-  constructor() {
-    super('MuneemJiDB');
+  constructor(name = 'MuneemJiDB') {
+    super(name);
     this.version(1).stores({
       items: 'id, shopId, category, supplierId',
       movements: 'id, shopId, itemId, [itemId+at], at, type',
@@ -103,7 +106,18 @@ export class MuneemJiDB extends Dexie {
       photoQueue: 'id, status, createdAt',
       settings: 'key',
     });
+    this.version(2).stores({
+      movements: 'id, shopId, itemId, [itemId+at], at, type, source, refId',
+    });
   }
 }
 
-export const db = new MuneemJiDB();
+export const inDemo = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('mj.demo') === '1';
+export const demoDb = new MuneemJiDB('MuneemJiDemo');
+export const db = inDemo ? demoDb : new MuneemJiDB();
+
+export function switchShop(demo: boolean) {
+  if (demo) sessionStorage.setItem('mj.demo', '1');
+  else sessionStorage.removeItem('mj.demo');
+  window.location.replace('/');
+}

@@ -18,7 +18,7 @@ export const OfflinePill: React.FC = () => {
       aria-label={t('state.offline')}
     >
       <WifiOff className="w-3.5 h-3.5 text-ink-muted" />
-      <span>{t('state.offline')}</span>
+      <span className="sr-only">{t('state.offline')}</span>
     </div>
   );
 };

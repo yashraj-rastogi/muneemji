@@ -1,161 +1,58 @@
-# MuneemJi (किराना साथी) — Dukaan Saathi
+# MuneemJi · किराना साथी
 
-> **A phone-first, offline-first PWA that replaces a small shopkeeper's notebook.**  
-> Built for GDG on Campus SRMCEM × MLH Hackfest (Track 1: The Kirana Problem & Best Use of Gemma 4).
+[**Open the app**](https://muneemji.vercel.app/) · [Watch the 60-second walkthrough](docs/media/MuneemJi.mp4) · [Engineering notes](docs/ENGINEERING.md) · [CI runs](https://github.com/yashraj-rastogi/muneemji/actions)
 
----
+A phone-first stock notebook for small retailers. Record a sale with one tap, undo mistakes and check what needs restocking even when the network drops. A sale records a stock movement. The app does not take payment.
 
-## 🏪 The Problem
+[![Demo dashboard, offline sale, stock list and supplier order](docs/media/screens.jpg)](docs/media/MuneemJi.mp4)
 
-A neighbourhood kirana shopkeeper makes dozens of fast transactions an hour. Traditional POS software demands barcode scanning, customer phone numbers, GST fields, and slow cart/checkout screens. Most shopkeepers abandon it and return to the **pencil and notebook**.
+## Try the offline workflow
 
-Meanwhile, the real danger isn't billing—it's **stockouts and dead stock**:
-1. *What did I sell today?* (logged in seconds)
-2. *What is running out?* (reorder before the customer walks away)
-3. *What hasn't moved in 30 days?* (ruka hua maal taking up shelf space)
+1. On the welcome screen, choose **Explore demo shop**. If you already use the app, open **More** and pick a sample category. Starting a demo replaces the previous sample shop.
+2. Once the app finishes caching, open **Sale**, disconnect and tap **+** beside a product. The displayed stock falls by the default sale amount.
+3. Tap **Undo** and reload offline. The previous balance returns. Open the product from **Stock** to inspect the sale and reversal.
+4. Review the suggested quantities in **Reorder**. Sharing opens a WhatsApp draft for review. Return to your own shop with the yellow banner.
 
-## 💡 The Solution
+## What runs on the phone
 
-**MuneemJi** is designed under real-world constraint:
-- **One-Tap Sale:** No carts, no invoices, no customer phone numbers. A single tap on a product row records a default quantity with instant haptic feedback and an 8-second undo snackbar.
-- **Forgiving Numbers:** Real grocery items are sold in fractions (½ kg, 250 g, 1 dozen, 3 loose packets). Never forces integers or whole kilograms.
-- **100% Offline-First:** Dexie.js (IndexedDB) on-device storage. Service worker precaches the entire app shell. Works completely in aeroplane mode.
-- **Append-Only Movement Ledger:** Stock is mathematically derived from movements (`SALE`, `STOCK_IN`, `COUNT`, `KHATAM`, `MISSED`, `VOID`). Undo appends a `VOID` record; past data is never mutated.
-- **Trilingual Interface:** Native support for हिन्दी (Devanagari), English, and Hinglish ("Cheeni", "Stock aaya", "Khatam").
-- **Thumb-Reachable Ergonomics:** 56px primary touch targets placed in the thumb zone. One-handed use between customers.
+- React, TypeScript and a service worker provide the interface and cached routes. Dexie stores products, movements, barcodes and suppliers in IndexedDB.
+- A physical count sets a baseline. Undo appends a reversal. New catalogue entries start with unknown quantities.
+- Reorder estimates use weighted sales history, supplier lead time and pack sizes. With limited history, a minimum-stock rule applies.
+- **More → Shop backup** exports JSON or a CSV count sheet. JSON includes supplier contacts. Keep it private. Restore into an empty shop from Welcome. Pending photos remain on the original device.
 
----
+## What needs connectivity
 
-## 🛠 Tech Stack
+Invoice extraction sends compressed photos to a Vercel function and a model provider. Pending jobs resume while the app is open online. Inspect suggestions before saving. Practice invoices never change stock. Live extraction depends on provider configuration. The automated browser test uses a simulated response.
 
-- **Frontend:** React 19, TypeScript, Vite
-- **Styling:** Tailwind CSS v4, custom visual design tokens (Inter & Noto Sans Devanagari)
-- **Local Storage:** Dexie.js (IndexedDB) with `dexie-react-hooks` for reactive live queries
-- **Search:** Fuse.js for trilingual fuzzy searching across Hindi, English, and Hinglish aliases
-- **PWA:** `vite-plugin-pwa` with auto-updating Workbox service worker and offline caching
-- **Deployment:** Vercel SPA rewrites and serverless API functions (`/api/health`, `/api/gemma/*`)
-- **Testing:** Vitest unit test suite
+## Run locally
 
----
+Use Node 24 and npm. No keys are required for the local inventory or sample invoice.
 
-## 🚀 Quick Start
-
-### Prerequisites
-- Node.js >= 18
-- npm >= 9
-
-### Installation
-
-```bash
-# Clone the repository
+```sh
 git clone https://github.com/yashraj-rastogi/muneemji.git
 cd muneemji
-
-# Install dependencies
-npm install
-
-# Run development server
-npm run dev
-```
-
-### Running Tests
-
-```bash
+npm ci
 npm test
-```
-
-### Building for Production
-
-```bash
 npm run build
-npm run preview
+npm run preview -- --host localhost --port 4173
 ```
 
----
+Open [the local preview](http://localhost:4173). Use the production preview for offline testing. The development server uses separate API helpers. Keep provider credentials server-side and outside version control.
 
-## 📱 Features by Phase
+## Test evidence
 
-### Phase 1: Core Notebook Replacement (100% Offline)
-- **One-Tap Sale:** Press the 56px **+** button to log a sale in 1 second with 8-second undo snackbar.
-- **Fractional Units:** Supports ½ kg, ¼ kg, ¾ kg, dozen, and custom base units (`g`, `ml`, `pcs`).
-- **Append-Only Ledger:** Stock is calculated from baseline counts and non-voided delta movements.
-- **Fast 10-Second Setup:** Pick from curated 15-item starter packs or full catalogues for Kirana, Stationery, and Hardware.
-- **Trilingual:** Complete support for हिन्दी, English, and Hinglish.
+The [browser check](scripts/shop_smoke.py) exercises offline sale, undo, photo recovery and restore in a second browser profile. A [synthetic benchmark](scripts/inventory.test.ts) groups 100,000 movements across 2,000 products. See [measurements and limitations](docs/ENGINEERING.md).
 
-### Phase 2A: Smart Reorders & WhatsApp Ordering
-- **Exponential Sell-Rate (`sellRate.ts`):** Calculates 28-day sales velocity with a 10-day half-life.
-- **Reorder Suggestions:** Automatically rounds up to supplier wholesale pack sizes (e.g. 50 kg bags).
-- **1-Tap WhatsApp PO (`share.ts`):** Groups reorder lists by supplier and generates pre-filled WhatsApp messages with `wa.me` links.
-
-### Phase 2B: Google Gemma 4 Snap-to-Stock & Smart Add
-- **Distributor Invoice & Shelf Photo Extraction:** Serverless endpoint (`/api/gemma/parse-bill`) extracts items, units, and quantities with Zod validation.
-- **Offline Resilient:** If the shopkeeper takes a photo without internet, it queues to IndexedDB (`photoQueue`) and processes automatically when back online.
-- **Zero Hallucinations:** Extracted rows are matched against current inventory using Fuse.js and displayed in an interactive review sheet with amber warning indicators.
-- **Smart Add (`/api/gemma/suggest-item`):** Type any product name (e.g. "Dant Kanti 100g") and Gemma suggests standard Indian spellings, category, and units.
-
-### Phase 2C: Offline Barcode Scanning
-- **Hardware-Accelerated Detection:** Uses the native `BarcodeDetector` API on Android Chrome with a lazy-loaded `@zxing/library` fallback for desktop/iOS.
-- **Learn-Once Barcode Linking:** Scan an unknown barcode once, link it to an existing or new product, and all future scans recognize it instantly with zero typing.
-- **Dual Mode:** In "Becha" mode, scanning logs a sale; in "Stock" mode, it opens item management.
-
----
-
-## 🤖 Google Gemma 4 Architecture
-
-```
-[Phone PWA Camera / Gallery]
-           │
-           ▼
-[Client-Side Canvas Resize (< 600 KB)]
-           │
-           ├── If Offline: Saved to IndexedDB `photoQueue`
-           └── If Online: POST to Vercel Serverless Function `/api/gemma/parse-bill`
-                                  │
-                                  ▼
-                   [Gemini API / Gemma 4 Multimodal]
-                                  │
-                                  ▼
-                     [Zod Schema Validation]
-                                  │
-                                  ▼
-                [Trilingual Inventory Matching (Fuse.js)]
-                                  │
-                                  ▼
-             [Shopkeeper Review & Explicit 1-Tap Save]
-```
-
-> **Safety & Integrity Rules:**  
-> 1. Gemma is called *only* through serverless API routes; API keys are never exposed to the client.  
-> 2. Gemma outputs *never* directly write to inventory without human review and confirmation.  
-> 3. Gemma is *never* used for mathematical calculations (reorder math is pure deterministic TypeScript).
-
----
-
-## ✈️ Testing Offline (Aeroplane Mode)
-
-MuneemJi is designed to work completely without an internet connection:
-1. Open the app in your mobile browser or install it as a PWA.
-2. Turn on **Aeroplane Mode** (disconnect Wi-Fi and mobile data).
-3. Test the core workflows:
-   - Run shop setup or add new items.
-   - Record sales with one tap and test the 8-second undo.
-   - Adjust stock, mark items as "Khatam", and inspect the "Mangwana Hai" reorder list.
-   - Scan physical barcodes with the camera.
-   - Reopen the app from the home screen while still offline.
-
----
-
-## 🔮 Post-Hackathon Roadmap
-
-- **Batch & Expiry Date Tracking:** Alert shopkeepers before dairy and packaged goods expire.
-- **Multi-Device Local Sync:** Sync between the owner's phone and a counter helper tablet using WebRTC/CRDTs.
-- **Audio Voice Sales:** "Ek kilo cheeni aur do packet Maggi" speech-to-sale with on-device Gemma.
-- **Customer Self-Scan & UPI Display:** Display static QR code for customer UPI confirmation.
+Originally built for GDG on Campus SRMCEM × MLH Hackfest, Track 1, The Kirana Problem.
 
 ## 📜 Credits & Attributions
 
 In accordance with hackathon guidelines, all external libraries, icons, fonts, and frameworks used in MuneemJi are gratefully acknowledged:
 
+- **Playwright** — Microsoft browser testing tools
+- **FFmpeg** — silent walkthrough assembly
+- **Fontsource** — Fredoka, Plus Jakarta Sans and Noto Sans Devanagari variable fonts (SIL OFL)
+- **fake-indexeddb** — IndexedDB implementation for database regression tests
 - **React & React DOM** — Meta Open Source (MIT)
 - **Vite & @vitejs/plugin-react** — Evan You & Vite contributors (MIT)
 - **Tailwind CSS & @tailwindcss/vite** — Tailwind Labs (MIT)
@@ -167,7 +64,6 @@ In accordance with hackathon guidelines, all external libraries, icons, fonts, a
 - **Google Gemma 4 & Gemini API** — Google DeepMind (Custom/Terms)
 - **Vite Plugin PWA** — Anthony Fu & vite-pwa team (MIT)
 - **Vitest** — Vitest team (MIT)
-- **Google Fonts (Inter & Noto Sans Devanagari)** — Google Fonts (OFL)
 
 ---
 

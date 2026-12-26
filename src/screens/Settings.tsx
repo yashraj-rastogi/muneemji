@@ -1,11 +1,12 @@
+import { BackupPanel } from '../components/BackupPanel';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../i18n';
-import type { Lang, ShopType } from '../db/schema';
+import { inDemo, switchShop, type Lang, type ShopType } from '../db/schema';
 import { getSetting, setSetting } from '../db/repos';
-import { generateDemoData, clearDemoData } from '../seed/generateDemo';
+
 import { AppShell } from '../components/AppShell';
-import { triggerHaptic, triggerSuccessHaptic } from '../lib/haptics';
+import { triggerHaptic } from '../lib/haptics';
 import {
   Languages,
   Database,
@@ -74,23 +75,24 @@ export const Settings: React.FC = () => {
     await setLang(newLang);
   };
 
-  const handleSeedDemo = async (targetType?: ShopType) => {
-    const typeToSeed = targetType || shopType;
-    triggerHaptic(20);
-    setShopType(typeToSeed);
-    setDemoStatus(`Seeding 60 days of demo transactions for ${typeToSeed}...`);
-    await generateDemoData(typeToSeed);
-    triggerSuccessHaptic();
-    setDemoStatus(`${t('settings.demoSeeded')} (${typeToSeed})`);
-    setTimeout(() => setDemoStatus(''), 4000);
-  };
-
-  const handleClearDemo = async () => {
-    if (window.confirm('Demo data hata dein? (Clear demo data?) Real records will not be deleted.')) {
-      triggerHaptic(20);
-      await clearDemoData();
-      setDemoStatus(t('settings.demoCleared'));
-      setTimeout(() => setDemoStatus(''), 4000);
+  const demoBusy = React.useRef(false);
+  const changeDemo = async (category?: ShopType) => {
+    if (demoBusy.current) return;
+    demoBusy.current = true;
+    try {
+      const demo = await import('../seed/generateDemo');
+      if (category) {
+        await demo.generateDemoData(category, Date.now(), lang);
+        switchShop(true);
+      } else {
+        await demo.clearDemoData();
+        if (inDemo) switchShop(false);
+        else setDemoStatus(t('settings.demoCleared'));
+      }
+    } catch {
+      setDemoStatus(t('demo.failed'));
+    } finally {
+      demoBusy.current = false;
     }
   };
 
@@ -305,7 +307,7 @@ export const Settings: React.FC = () => {
           </div>
 
           <p className="text-xs text-ink-muted leading-relaxed">
-            Generate 60 days of realistic sales, restocks, suppliers, and dead stock matched to your shop category.
+            {t('demo.info')}
           </p>
 
           {/* Quick Category Seed Selection */}
@@ -321,7 +323,7 @@ export const Settings: React.FC = () => {
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => handleSeedDemo(cat.id as ShopType)}
+                  onClick={() => changeDemo(cat.id as ShopType)}
                   className={`py-2 px-1 rounded-xl border text-center transition-all ${
                     shopType === cat.id
                       ? 'bg-brand text-white border-brand shadow-xs font-bold'
@@ -338,7 +340,7 @@ export const Settings: React.FC = () => {
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <button
               type="button"
-              onClick={() => handleSeedDemo(shopType)}
+              onClick={() => changeDemo(shopType)}
               className="min-h-[48px] px-3 py-2.5 rounded-xl bg-brand text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 shadow-xs"
             >
               <span>+ {t('settings.seedDemo')}</span>
@@ -346,7 +348,7 @@ export const Settings: React.FC = () => {
 
             <button
               type="button"
-              onClick={handleClearDemo}
+              onClick={() => window.confirm(t('demo.reset')) && changeDemo()}
               className="min-h-[48px] px-3 py-2.5 rounded-xl border border-line bg-canvas hover:bg-line/20 text-ink font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95"
             >
               <RotateCcw className="w-3.5 h-3.5 text-ink-muted" />
@@ -362,6 +364,7 @@ export const Settings: React.FC = () => {
           )}
         </div>
 
+        <BackupPanel />
         {/* Storage & Offline Status */}
         <div className="p-4 rounded-3xl bg-surface border border-line shadow-xs space-y-3">
           <div className="flex items-center gap-2 text-xs font-bold text-ink-muted uppercase tracking-wider">

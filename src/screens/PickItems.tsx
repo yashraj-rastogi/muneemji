@@ -5,7 +5,7 @@ import type { ShopType } from '../db/schema';
 import { getSetting, setSetting } from '../db/repos';
 import { getCatalogueForShopType, convertCatalogueToItem, type CatalogueItem } from '../catalogue';
 import { db } from '../db/schema';
-import { recordCount } from '../db/ledger';
+
 import { triggerHaptic, triggerSuccessHaptic } from '../lib/haptics';
 import { ArrowLeft, ArrowRight, Check, Sparkles, Store, CheckCheck } from 'lucide-react';
 
@@ -73,37 +73,17 @@ export const PickItems: React.FC = () => {
     });
   };
 
-  // Instant Fast-Track: Saves items with healthy starting stock and goes directly to Home (Zero questions!)
-  const handleQuickStart = async () => {
+  const saveSelection = async (countNow: boolean) => {
+    if (!selectedIds.size) return;
+    await db.transaction('rw', db.items, db.settings, async () => {
+      const selected = catalogue.filter(item => selectedIds.has(item.id));
+      const current = await db.items.bulkGet(selected.map(item => item.id));
+      const fresh = selected.filter((_, index) => !current[index]).map(item => convertCatalogueToItem(item));
+      await db.items.bulkAdd(fresh);
+      if (!countNow) await setSetting('onboardingDone', true);
+    });
     triggerSuccessHaptic();
-    const chosenItems = catalogue
-      .filter((cat) => selectedIds.has(cat.id))
-      .map((cat) => convertCatalogueToItem(cat));
-
-    if (chosenItems.length > 0) {
-      await db.items.bulkPut(chosenItems);
-      // Give initial stock baseline (minQty * 2) so items are ready to sell immediately
-      for (const item of chosenItems) {
-        await recordCount(item.id, item.minQty * 2, 'system');
-      }
-    }
-
-    await setSetting('onboardingDone', true);
-    navigate('/');
-  };
-
-  // Detailed Step: Walks through shelf counting if the user explicitly wants to
-  const handleWalkThrough = async () => {
-    triggerHaptic(15);
-    const chosenItems = catalogue
-      .filter((cat) => selectedIds.has(cat.id))
-      .map((cat) => convertCatalogueToItem(cat));
-
-    if (chosenItems.length > 0) {
-      await db.items.bulkPut(chosenItems);
-    }
-
-    navigate('/setup/walk');
+    navigate(countNow ? '/setup/walk' : '/');
   };
 
   // Group catalogue items by category
@@ -250,19 +230,19 @@ export const PickItems: React.FC = () => {
           {/* Primary Quick Start (Skip the 25 questions!) */}
           <button
             type="button"
-            onClick={handleQuickStart}
+            onClick={() => saveSelection(false)}
             disabled={selectedIds.size === 0}
             className="w-full min-h-[54px] py-3.5 px-6 rounded-2xl bg-brand hover:bg-brand-dark disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-base shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all"
           >
             <Store className="w-5 h-5 stroke-[2.5]" />
-            <span>Start Selling Now · दुकान चालू करें ({selectedIds.size})</span>
+            <span>{t('start.unknown')} ({selectedIds.size})</span>
             <ArrowRight className="w-5 h-5" />
           </button>
 
           {/* Secondary Walk Shelves (Optional) */}
           <button
             type="button"
-            onClick={handleWalkThrough}
+            onClick={() => saveSelection(true)}
             disabled={selectedIds.size === 0}
             className="w-full py-1.5 text-xs font-semibold text-ink-muted hover:text-ink text-center flex items-center justify-center gap-1.5 active:scale-95"
           >

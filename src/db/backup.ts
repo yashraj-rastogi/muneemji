@@ -1,0 +1,97 @@
+import { z } from 'zod';
+import { db, inDemo } from './schema';
+import { getStockState } from '../domain/stock';
+
+const id = z.string().min(1).max(300);
+const count = z.number().int().nonnegative();
+const text = z.string().max(500);
+const shape = z.object({
+  format:z.literal('MuneemJi'), version:z.literal(1), created:count,
+  items:z.array(z.object({
+    id,shopId:id,names:z.object({en:text,hi:text,hinglish:text}),aliases:z.array(text),
+    category:z.enum(['staples','oil_ghee','pulses','spices','snacks','biscuits','beverages','dairy',
+      'personal_care','household','stationery_paper','stationery_writing','hardware_tools','hardware_fasteners','electrical','other']),
+    baseUnit:z.enum(['g','ml','pcs']),defaultSaleQty:count.positive(),chips:z.array(count),
+    minQty:count,createdAt:count,archived:z.boolean().optional(),emoji:text.optional(),
+    supplierId:id.optional(),catalogueId:id.optional(),packSize:count.optional(),
+    sellPricePaise:count.optional(),costPricePaise:count.optional(),
+  })),
+  movements:z.array(z.object({
+    id,shopId:id,itemId:id,type:z.enum(['SALE','STOCK_IN','COUNT','KHATAM','MISSED','VOID']),
+    qty:count,at:count,source:z.enum(['tap','chips','shelfwalk','gemma','scan','seed','system']),
+    refId:id.optional(),note:text.optional(),batch:z.object({expiry:text.optional(),lot:text.optional()}).optional(),
+  })),
+  suppliers:z.array(z.object({id,shopId:id,name:text,leadTimeDays:count,whatsapp:text.optional()})),
+  barcodes:z.array(z.object({code:id,itemId:id,createdAt:count})),
+  settings:z.array(z.object({key:id,value:z.union([text,count,z.boolean()])})),
+});
+export type Backup = z.infer<typeof shape>;
+
+export function validateBackup(input: unknown) {
+  const data = shape.parse(input);
+  for (const ids of [data.items.map(x=>x.id),data.movements.map(x=>x.id),data.suppliers.map(x=>x.id),
+    data.barcodes.map(x=>x.code),data.settings.map(x=>x.key)]) {
+    if (new Set(ids).size !== ids.length) throw new Error('Duplicate key');
+  }
+  const items = new Set(data.items.map(x=>x.id));
+  const ledger = new Map(data.movements.map(m=>[m.id,m]));
+  for (const row of [...data.movements,...data.barcodes]) {
+    if (!items.has(row.itemId)) throw new Error('Missing product');
+  }
+  for (const m of data.movements) {
+    if (m.type === 'VOID') {
+      const target = ledger.get(m.refId ?? '');
+      if (!target || target.type === 'VOID' || target.itemId !== m.itemId) throw new Error('Invalid reversal');
+    }
+    if (['VOID','KHATAM'].includes(m.type) ? m.qty !== 0 : m.type !== 'COUNT' && !m.qty) throw new Error('Invalid quantity');
+  }
+  for (const {key,value} of data.settings) {
+    const valid = key==='lang' ? ['hi','en','hinglish'].includes(String(value))
+      : key==='shopType' ? ['kirana','hardware','general','stationery'].includes(String(value))
+      : key==='shopName' ? typeof value==='string'
+      : ['onboardingDone','notificationsEnabled'].includes(key) ? typeof value==='boolean'
+      : (key==='shelfWalkIndex' || /^invoice:[a-f0-9]{64}$/.test(key)) && typeof value==='number';
+    if (!valid) throw new Error('Invalid setting');
+  }
+  return data;
+}
+
+export async function snapshot() {
+  if (inDemo) throw new Error('Demo');
+  return db.transaction('r',db.tables,async () => validateBackup({
+    format:'MuneemJi',version:1,created:Date.now(),
+    items:await db.items.toArray(),movements:await db.movements.toArray(),
+    suppliers:await db.suppliers.toArray(),barcodes:await db.barcodes.toArray(),
+    settings:await db.settings.toArray(),
+  }));
+}
+
+export async function restore(input: unknown) {
+  if (inDemo) throw new Error('Demo');
+  const data = validateBackup(input);
+  await db.transaction('rw',db.tables,async () => {
+    for (const table of db.tables) {
+      if (table.name !== 'settings' && await table.count()) throw new Error('Occupied');
+    }
+    if ((await db.settings.toArray()).some(s=>s.key !== 'lang')) throw new Error('Occupied');
+    await db.items.bulkAdd(data.items);
+    await db.movements.bulkAdd(data.movements);
+    await db.suppliers.bulkAdd(data.suppliers);
+    await db.barcodes.bulkAdd(data.barcodes);
+    await db.settings.bulkPut(data.settings);
+  });
+}
+
+export function csv(data: Backup) {
+  const groups = new Map<string,Backup['movements']>();
+  for (const m of data.movements) {
+    if (!groups.has(m.itemId)) groups.set(m.itemId,[]);
+    groups.get(m.itemId)!.push(m);
+  }
+  const lines = data.items.filter(i=>!i.archived).map(i=>{
+    const state = getStockState(groups.get(i.id) ?? []);
+    const name = i.names.en.replace(/^[\s]*[=+@-]/, s=>"'"+s).replaceAll('"','""');
+    return ['"'+name+'"',state.qty ?? '',i.baseUnit,i.minQty,state.confidence].join(',');
+  });
+  return ['Product,Quantity,Unit,Minimum,Confidence',...lines].join('\r\n');
+}

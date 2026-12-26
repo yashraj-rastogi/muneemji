@@ -141,7 +141,7 @@ export const Lists: React.FC = () => {
   }, [reorderSuggestions, selectedForOrder, suppliers]);
 
   return (
-    <AppShell headerTitle={t('home.reorder')} headerSubtitle={t('home.reorder.sub')}>
+    <AppShell headerTitle={t('nav.reorder')} headerSubtitle={t('home.reorder.sub')}>
       <div className="space-y-4">
         {/* Three Tab Navigation */}
         <div
@@ -154,14 +154,14 @@ export const Lists: React.FC = () => {
             role="tab"
             aria-selected={activeTab === 'reorder'}
             onClick={() => setActiveTab('reorder')}
-            className={`min-h-[42px] py-1.5 px-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1 transition-all ${
+            className={`min-h-14 py-1.5 px-1 rounded-xl font-bold text-xs flex items-center justify-center gap-1 transition-all ${
               activeTab === 'reorder'
-                ? 'bg-lilac text-white shadow-xs'
+                ? 'bg-yellow text-ink shadow-xs'
                 : 'text-ink-muted hover:text-ink'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span className="truncate">Mangwana hai ({reorderSuggestions.length})</span>
+            <span className="leading-tight">{t('nav.reorder')} ({reorderSuggestions.length})</span>
           </button>
 
           <button
@@ -169,14 +169,14 @@ export const Lists: React.FC = () => {
             role="tab"
             aria-selected={activeTab === 'low'}
             onClick={() => setActiveTab('low')}
-            className={`min-h-[42px] py-1.5 px-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1 transition-all ${
+            className={`min-h-14 py-1.5 px-1 rounded-xl font-bold text-xs flex items-center justify-center gap-1 transition-all ${
               activeTab === 'low'
                 ? 'bg-[#8A5000] text-white shadow-xs'
                 : 'text-ink-muted hover:text-ink'
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" />
-            <span className="truncate">Kam ({lowStockItems.length})</span>
+            <span className="leading-tight">{t('status.low')} ({lowStockItems.length})</span>
           </button>
 
           <button
@@ -184,14 +184,14 @@ export const Lists: React.FC = () => {
             role="tab"
             aria-selected={activeTab === 'noMovement'}
             onClick={() => setActiveTab('noMovement')}
-            className={`min-h-[42px] py-1.5 px-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1 transition-all ${
+            className={`min-h-14 py-1.5 px-1 rounded-xl font-bold text-xs flex items-center justify-center gap-1 transition-all ${
               activeTab === 'noMovement'
                 ? 'bg-blue text-white shadow-xs'
                 : 'text-ink-muted hover:text-ink'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-            <span className="truncate">Ruka hua ({noMovementItems.length})</span>
+            <span className="leading-tight">{t('home.dead')} ({noMovementItems.length})</span>
           </button>
         </div>
 
@@ -242,7 +242,7 @@ export const Lists: React.FC = () => {
                             {localizedName}
                           </h4>
                           <div className="text-xs text-ink-muted mt-0.5 truncate">
-                            {sup ? `Supplier: ${sup.name}` : 'No supplier assigned'}
+                            {sup ? sup.name : t('reorder.none')}
                           </div>
                         </div>
                       </div>
@@ -252,7 +252,7 @@ export const Lists: React.FC = () => {
                           +{formatQty(sug.suggestedQty, item.baseUnit, lang)}
                         </div>
                         <div className="text-[10px] text-ink-muted uppercase tracking-wider font-semibold">
-                          Order Qty
+                          {t('action.order')}
                         </div>
                       </div>
                     </div>
@@ -544,8 +544,8 @@ export const Lists: React.FC = () => {
           onRecordSale={async (item, qty) => {
             await recordSale(item.id, qty, 'chips');
           }}
-          onRecordStockIn={async (item, qty) => {
-            await recordStockIn(item.id, qty, 'chips');
+          onRecordStockIn={async (item, qty, expiry) => {
+            await recordStockIn(item.id, qty, 'chips', expiry ? {expiry} : undefined);
           }}
           onRecordCount={async (item, qty) => {
             await recordCount(item.id, qty, 'chips');

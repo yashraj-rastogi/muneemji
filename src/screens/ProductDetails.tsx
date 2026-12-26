@@ -4,7 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { recordCount, recordKhatam, recordMissed } from '../db/ledger';
 import { getStockState } from '../domain/stock';
-import { getDaysSinceLastSale } from '../domain/lists';
+import { filterVoidMovements } from '../domain/stock';
+import { calculateSellRate } from '../domain/sellRate';
 import { formatQty } from '../domain/units';
 import { useTranslation } from '../i18n';
 import { AppShell } from '../components/AppShell';
@@ -32,13 +33,16 @@ export const ProductDetails: React.FC = () => {
   const [currentQty, setCurrentQty] = useState<number>(0);
   const [minQty, setMinQty] = useState<number>(1000);
   const [supplierId, setSupplierId] = useState<string | undefined>(undefined);
+  const [counting,setCounting] = useState(false);
+  const [failed,setFailed] = useState(false);
+  const [limit,setLimit] = useState(15);
   const [isSaved, setIsSaved] = useState(false);
 
   useEffect(() => {
     if (stockState?.qty !== null && stockState?.qty !== undefined) {
       setCurrentQty(stockState.qty);
     } else if (item) {
-      setCurrentQty(item.defaultSaleQty);
+      setCurrentQty(0);
     }
     if (item) {
       setMinQty(item.minQty);
@@ -57,23 +61,30 @@ export const ProductDetails: React.FC = () => {
   }
 
   const localizedName = item.names[lang] || item.names.hi || item.names.en;
-  const daysSinceSale = getDaysSinceLastSale(movements, stockState.baselineAt);
+  const rate = calculateSellRate(movements);
+  const active = filterVoidMovements(movements);
+  const reversed = new Set(movements.filter(m=>m.type==='VOID').map(m=>m.refId));
 
   let status: StatusType = 'inStock';
-  if (stockState.qty === 0) status = 'out';
+  if (stockState.qty === null) status='unknown';
+  else if (stockState.qty === 0) status = 'out';
   else if (stockState.qty !== null && stockState.qty <= minQty) status = 'low';
 
   const handleUpdateStock = async () => {
     triggerHaptic(15);
-    // 1. Record COUNT movement with new stock
-    await recordCount(item.id, currentQty, 'shelfwalk');
-
-    // 2. Update item minQty and supplierId if modified
-    await db.items.update(item.id, {
-      minQty,
-      supplierId: supplierId || undefined,
-    });
-
+    try {
+      await db.transaction('rw', db.items, db.movements, async () => {
+        if (counting) {
+          const latest = await db.movements.where('itemId').equals(item.id).count();
+          if (latest !== movements.length) throw new Error('Changed');
+          await recordCount(item.id, currentQty, 'shelfwalk');
+        }
+        await db.items.update(item.id, {minQty,supplierId:supplierId || undefined});
+      });
+    } catch {
+      setFailed(true);
+      return;
+    }
     setIsSaved(true);
     setTimeout(() => {
       setIsSaved(false);
@@ -85,6 +96,7 @@ export const ProductDetails: React.FC = () => {
     triggerHaptic(20);
     await recordKhatam(item.id, 'chips');
     setCurrentQty(0);
+    setCounting(false);
   };
 
   const handleMissed = async () => {
@@ -143,21 +155,27 @@ export const ProductDetails: React.FC = () => {
               {t('prompt.currentStock')}
             </span>
             <span className="text-xs font-semibold text-brand-dark">
-              {formatQty(currentQty, item.baseUnit, lang)}
+              {formatQty(counting ? currentQty : stockState.qty, item.baseUnit, lang)}
             </span>
           </div>
 
+          <label className="flex min-h-14 items-center gap-2">
+            <input type="checkbox" checked={counting} onChange={e=>setCounting(e.target.checked)}/>
+            {t('stock.countNow')}
+          </label>
+          {counting && stockState.qty!==null && <p>{t('stock.delta')} {currentQty-stockState.qty} {item.baseUnit}</p>}
+          {failed && <p role="alert">{t('stock.conflict')}</p>}
           <QuantityStepper
             qty={currentQty}
             baseUnit={item.baseUnit}
-            onChange={setCurrentQty}
+            onChange={qty=>{setCurrentQty(qty);setCounting(true);}}
           />
 
           <QtyChips
             chips={item.chips}
             baseUnit={item.baseUnit}
             selectedQty={currentQty}
-            onSelect={setCurrentQty}
+            onSelect={qty=>{setCurrentQty(qty);setCounting(true);}}
           />
         </div>
 
@@ -209,19 +227,19 @@ export const ProductDetails: React.FC = () => {
           </select>
         </div>
 
-        {/* Sales History Info */}
-        <div className="p-4 rounded-2xl bg-canvas border border-line/70 text-xs text-ink-muted space-y-1">
-          <div>
-            {daysSinceSale > 0 ? (
-              <span>
-                {t('stock.lastSold', { date: `${daysSinceSale} days ago` })}
-              </span>
-            ) : (
-              <span>{t('stock.neverSold')}</span>
-            )}
-          </div>
-          <div>Default sale tap: {formatQty(item.defaultSaleQty, item.baseUnit, lang)}</div>
-        </div>
+        <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+          <h3 className="font-bold">{t('stock.history')}</h3>
+          {rate.perDay>0 && stockState.qty!==null && <p>{t('stock.days',{days:Math.floor(stockState.qty/rate.perDay)})}</p>}
+          {active.some(m=>m.batch?.expiry) && <p>{t('stock.inspect')}</p>}
+          {movements.slice(-limit).reverse().map(m=><div key={m.id} className="flex justify-between border-t border-line pt-2 text-sm">
+            <div className={reversed.has(m.id)?'line-through':''}>
+              {t('stock.'+m.type)} {m.batch?.expiry}
+              <div className="text-xs text-ink-muted">{new Date(m.at).toLocaleString()}</div>
+            </div>
+            {m.type!=='VOID' && <strong>{m.type==='SALE'?'−':m.type==='STOCK_IN'?'+':''}{formatQty(m.qty,item.baseUnit,lang)}</strong>}
+          </div>)}
+          {movements.length>limit && <button className="min-h-14" onClick={()=>setLimit(limit+25)}>{t('stock.more')}</button>}
+        </section>
 
         {/* Quick Stock Actions */}
         <div className="grid grid-cols-2 gap-3 pt-1">

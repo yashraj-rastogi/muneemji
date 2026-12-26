@@ -1,4 +1,4 @@
-import { callGeminiApi, cleanJsonOutput, BillExtractSchema } from '../_lib/gemma';
+import { callGeminiApi, cleanJsonOutput, BillExtractSchema } from '../_lib/gemma.js';
 
 export const config = {
   maxDuration: 30,
@@ -12,8 +12,11 @@ export default async function handler(req: any, res: any) {
   try {
     const { imageBase64, mimeType = 'image/jpeg', shopType = 'kirana', lang = 'hi' } = req.body || {};
 
-    if (!imageBase64) {
-      return res.status(400).json({ ok: false, error: 'Missing imageBase64 data' });
+    if (typeof imageBase64 !== 'string' || !imageBase64 || imageBase64.length > 2800000 ||
+        !['image/jpeg','image/png','image/webp'].includes(mimeType) ||
+        !['kirana','general','stationery','hardware'].includes(shopType) ||
+        !['hi','en','hinglish'].includes(lang)) {
+      return res.status(400).json({ ok: false, error: 'Invalid image or shop parameters' });
     }
 
     const prompt = `You are reading a photo for a small shop owner in India who wants to add stock to an inventory app.
@@ -55,11 +58,11 @@ Return exactly this JSON shape:
 
     return res.status(200).json({ ok: true, data: validated });
   } catch (error: any) {
-    console.error('parse-bill error:', error);
+
     const isRateLimit = error.message && error.message.includes('429');
     return res.status(isRateLimit ? 429 : 500).json({
       ok: false,
-      error: error.message || 'Failed to process document photo',
+      error: 'Failed to process document photo',
       code: isRateLimit ? 'rate_limit' : 'processing_failed',
     });
   }

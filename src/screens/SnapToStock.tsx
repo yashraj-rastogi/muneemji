@@ -1,12 +1,13 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type ShopType, type Item } from '../db/schema';
-import { recordStockIn } from '../db/ledger';
+import { enqueue, processJob, drain } from '../services/photoQueue';
+import { db, type PhotoJob, type ShopType } from '../db/schema';
+import { approved, commitInvoice } from '../db/invoice';
 import { getSetting } from '../db/repos';
-import { parseBillPhoto, type ExtractedBillItem } from '../services/gemmaClient';
+import { type ExtractedBillItem } from '../services/gemmaClient';
 import { matchBillItemsToInventory, type MatchedBillRow } from '../domain/billMatching';
-import { generateId } from '../lib/uuid';
+
 import { useTranslation } from '../i18n';
 import { AppShell } from '../components/AppShell';
 import { triggerHaptic, triggerSuccessHaptic } from '../lib/haptics';
@@ -26,7 +27,11 @@ type SnapState = 'capture' | 'loading' | 'review' | 'error';
 
 export const SnapToStock: React.FC = () => {
   const navigate = useNavigate();
-  const { lang } = useTranslation();
+  const { lang, t } = useTranslation();
+  const key = useRef('');
+  const saving = useRef(false);
+  const [practice, setPractice] = useState(false);
+  const gallery = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const inventory = useLiveQuery(() => db.items.filter((i) => !i.archived).toArray()) || [];
@@ -37,6 +42,16 @@ export const SnapToStock: React.FC = () => {
   const [extractedRows, setExtractedRows] = useState<MatchedBillRow[]>([]);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
+  const jobs = useLiveQuery(() => db.photoQueue.orderBy('createdAt').toArray()) ?? [];
+  React.useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
+  const review = (job: PhotoJob) => {
+    key.current = job.id;
+    setPractice(false);
+    setPhotoPreview(job.blob ? URL.createObjectURL(job.blob) : null);
+    setExtractedRows(matchBillItemsToInventory(JSON.parse(job.resultJson!), inventory));
+    setSnapState('review');
+  };
+
   const handleCaptureClick = () => {
     fileInputRef.current?.click();
   };
@@ -46,40 +61,23 @@ export const SnapToStock: React.FC = () => {
     if (!file) return;
 
     triggerHaptic(15);
-    setPhotoPreview(URL.createObjectURL(file));
+    setPractice(false);
+    e.target.value = '';
     setSnapState('loading');
-    setLoadingMessage('Optimizing image & reading with Gemma 4...');
-
-    const shopType = await getSetting<ShopType>('shopType', 'kirana');
-
+    setLoadingMessage(t('q.processing'));
     try {
-      const response = await parseBillPhoto(file, shopType, lang);
-
-      if (response.queued) {
-        setSnapState('capture');
-        alert(response.error);
-        return;
-      }
-
-      if (!response.ok || !response.data) {
-        throw new Error(response.error || 'Failed to extract items from photo');
-      }
-
-      const rawItems = response.data.items;
-      if (rawItems.length === 0) {
-        setErrorMessage('Photo saaf nahi hai (No legible text found). Please try again with good lighting.');
+      const id = await enqueue(file,lang,await getSetting<ShopType>('shopType','kirana'));
+      if (!id) {
+        setErrorMessage(t('bill.duplicate'));
         setSnapState('error');
         return;
       }
-
-      // Match against inventory
-      const matched = matchBillItemsToInventory(rawItems, inventory);
-      setExtractedRows(matched);
-      setSnapState('review');
-      triggerSuccessHaptic();
-    } catch (err: any) {
-      console.error(err);
-      setErrorMessage(err.message || 'Error processing document');
+      if (navigator.onLine) await processJob(id);
+      const job = await db.photoQueue.get(id);
+      if (job?.status === 'done') review(job);
+      else setSnapState('capture');
+    } catch {
+      setErrorMessage(t('q.error'));
       setSnapState('error');
     }
   };
@@ -88,6 +86,8 @@ export const SnapToStock: React.FC = () => {
   const handleLoadSampleBill = () => {
     triggerHaptic(15);
     setSnapState('loading');
+    setPractice(true);
+    setPhotoPreview(null);
     setLoadingMessage('Loading sample distributor invoice...');
 
     setTimeout(() => {
@@ -107,86 +107,48 @@ export const SnapToStock: React.FC = () => {
     }, 900);
   };
 
-  const handleUpdateQty = (rowId: string, newQty: number) => {
-    setExtractedRows((prev) =>
-      prev.map((r) => {
-        if (r.id !== rowId) return r;
-        const valid = newQty > 0;
-        return {
-          ...r,
-          convertedBaseQty: newQty,
-          needsReview: !valid || (r.matchedItem === null),
-          isConfirmed: valid && r.matchedItem !== null,
-        };
-      })
-    );
+  const editRow = (id: string, changes: Partial<MatchedBillRow>) => {
+    setExtractedRows(rows => rows.map(row => row.id === id
+      ? { ...row, needsReview: true, isConfirmed: false, reviewReason: undefined, ...changes }
+      : row));
   };
 
-  const handleRemoveRow = (rowId: string) => {
-    triggerHaptic(8);
-    setExtractedRows((prev) => prev.filter((r) => r.id !== rowId));
-  };
-
+  const confirmedCount = extractedRows.filter(approved).length;
+  const blocked = !practice && (!confirmedCount || confirmedCount !== extractedRows.length);
   const handleConfirmAll = async () => {
-    triggerHaptic(20);
-    const validRows = extractedRows.filter((r) => r.convertedBaseQty && r.convertedBaseQty > 0);
-
-    for (const row of validRows) {
-      let itemId = row.matchedItem?.id;
-
-      if (!itemId) {
-        // Product is new from the bill -> auto-create in inventory
-        const unit = row.extractedUnit?.toLowerCase() || 'pcs';
-        const isGram = unit === 'kg' || unit === 'g';
-        const isMilli = unit === 'l' || unit === 'ml';
-        const baseUnit = isGram ? 'g' : isMilli ? 'ml' : 'pcs';
-
-        const newItem: Item = {
-          id: generateId(),
-          shopId: 'local',
-          names: {
-            hi: row.nameGuess,
-            en: row.nameGuess,
-            hinglish: row.nameGuess,
-          },
-          aliases: [row.nameGuess.toLowerCase()],
-          category: 'other',
-          emoji: '📦',
-          baseUnit,
-          defaultSaleQty: isGram || isMilli ? 1000 : 1,
-          chips: isGram || isMilli ? [500, 1000, 2000, 5000] : [1, 2, 5, 10],
-          minQty: isGram || isMilli ? 5000 : 10,
-          createdAt: Date.now(),
-        };
-        await db.items.put(newItem);
-        itemId = newItem.id;
+    if (practice) { setSnapState('capture'); return; }
+    if (saving.current || blocked) return;
+    saving.current = true;
+    try {
+      if (!await commitInvoice(key.current, extractedRows)) {
+        setErrorMessage(t('bill.duplicate'));
+        setSnapState('error');
+        return;
       }
-
-      if (itemId && row.convertedBaseQty) {
-        await recordStockIn(itemId, row.convertedBaseQty, 'gemma');
-      }
+      triggerSuccessHaptic();
+      navigate('/stock');
+    } catch {
+      setErrorMessage(t('bill.failed'));
+      setSnapState('error');
+    } finally {
+      saving.current = false;
     }
-
-    triggerSuccessHaptic();
-    navigate('/stock');
   };
-
-  const confirmedCount = extractedRows.filter((r) => r.convertedBaseQty && r.convertedBaseQty > 0).length;
 
   return (
     <AppShell
-      headerTitle="Snap to Stock · Gemma 4"
+      headerTitle={t('snap.title')}
       showNav={false}
       headerRightAction={
         snapState === 'review' ? (
           <button
             type="button"
             onClick={handleConfirmAll}
-            disabled={confirmedCount === 0}
+            disabled={blocked}
             className="px-3 py-1.5 rounded-xl bg-brand text-white font-bold text-xs flex items-center gap-1 active:scale-95 shadow-xs"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Confirm ({confirmedCount})</span>
+            <span>{practice ? t('bill.done') : `Confirm (${confirmedCount})`}</span>
           </button>
         ) : (
           <button
@@ -203,20 +165,36 @@ export const SnapToStock: React.FC = () => {
         {/* State 1: Capture */}
         {snapState === 'capture' && (
           <div className="space-y-5 pt-2">
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-soft/90 via-sky/50 to-surface border border-line text-center space-y-4 shadow-xs">
+            <p className="text-sm">{t('q.info')}</p>
+            {jobs.map(job => (
+              <div key={job.id} className="rounded-xl bg-surface p-3">
+                <time className="text-sm">{new Date(job.createdAt).toLocaleString()}</time>
+                <div className="flex justify-between gap-2">
+                  <button className="min-h-14 font-bold text-brand-dark" disabled={!job.blob || !['done','failed'].includes(job.status)}
+                    onClick={async () => {
+                      if (job.status === 'done') return review(job);
+                      await db.photoQueue.update(job.id,{status:'queued',attempts:0,nextAt:0});
+                      await drain();
+                    }}>{t(job.blob ? 'q.'+job.status : 'q.missing')}</button>
+                  <button className="min-h-14 text-danger" onClick={() => db.photoQueue.delete(job.id)}>{t('q.remove')}</button>
+                </div>
+              </div>
+            ))}
+            <div className="p-5 rounded-3xl bg-[#ffe1ee] border border-line text-center space-y-4 shadow-xs">
               <div className="w-20 h-20 rounded-3xl bg-surface border border-brand/20 flex items-center justify-center text-4xl mx-auto shadow-xs">
                 📸
               </div>
 
               <div>
                 <h2 className="text-xl font-bold text-ink leading-tight">
-                  Bill or Shelf Photo to Stock
+                  {t('snap.title')}
                 </h2>
                 <p className="text-xs text-ink-muted mt-1.5 leading-relaxed max-w-xs mx-auto">
-                  Powered by Google Gemma 4. Read printed distributor invoices, handwritten lists, or shelf photos directly into stock.
+                  {t('snap.help')}
                 </p>
               </div>
 
+              <input ref={gallery} type="file" accept="image/*" onChange={handleFileChange} className="hidden"/>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -233,16 +211,16 @@ export const SnapToStock: React.FC = () => {
                   className="min-h-[56px] px-6 rounded-2xl bg-brand hover:bg-brand-dark text-white font-bold text-base shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all"
                 >
                   <Camera className="w-5 h-5 stroke-[2.5]" />
-                  <span>Take Bill Photo</span>
+                  <span>{t('snap.camera')}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={handleCaptureClick}
-                  className="min-h-[46px] px-4 rounded-xl border border-line bg-surface hover:bg-line/20 text-ink font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95"
+                  onClick={()=>gallery.current?.click()}
+                  className="min-h-[56px] px-4 rounded-xl border border-line bg-surface hover:bg-line/20 text-ink font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95"
                 >
                   <Upload className="w-4 h-4 text-ink-muted" />
-                  <span>Choose from Gallery</span>
+                  <span>{t('snap.choose')}</span>
                 </button>
               </div>
             </div>
@@ -252,10 +230,10 @@ export const SnapToStock: React.FC = () => {
               <div>
                 <div className="text-xs font-bold text-ink flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-lilac" />
-                  <span>Quick Hackathon Test Bill</span>
+                  <span>{t('snap.sample')}</span>
                 </div>
                 <div className="text-[11px] text-ink-muted mt-0.5">
-                  Test extraction accuracy without taking a photo
+                  {t('bill.sample')}
                 </div>
               </div>
 
@@ -264,7 +242,7 @@ export const SnapToStock: React.FC = () => {
                 onClick={handleLoadSampleBill}
                 className="px-3 py-2 rounded-xl bg-lilac text-white font-bold text-xs shrink-0 active:scale-95 shadow-xs"
               >
-                Load Sample
+                {t('snap.load')}
               </button>
             </div>
           </div>
@@ -328,10 +306,10 @@ export const SnapToStock: React.FC = () => {
             <div className="flex items-center justify-between px-1">
               <div>
                 <h3 className="text-base font-bold text-ink leading-tight">
-                  Review Extracted Items ({extractedRows.length})
+                  {t('snap.review')} ({extractedRows.length})
                 </h3>
                 <p className="text-xs text-ink-muted">
-                  Amber rows require attention before adding to stock.
+                  {t(practice ? 'bill.sample' : 'bill.check')}
                 </p>
               </div>
 
@@ -391,7 +369,7 @@ export const SnapToStock: React.FC = () => {
 
                       <button
                         type="button"
-                        onClick={() => handleRemoveRow(row.id)}
+                        onClick={() => setExtractedRows(rows => rows.filter(r => r.id !== row.id))}
                         aria-label="Remove row"
                         className="w-8 h-8 rounded-lg bg-canvas text-ink-muted hover:text-danger flex items-center justify-center shrink-0"
                       >
@@ -407,6 +385,23 @@ export const SnapToStock: React.FC = () => {
                       </div>
                     )}
 
+                    <select aria-label={t('bill.product')} className="min-h-14 w-full rounded-xl border border-line px-2"
+                      value={row.matchedItem?.id ?? ''}
+                      onChange={e => editRow(row.id, {
+                        matchedItem: inventory.find(item => item.id === e.target.value) ?? null,
+                        convertedBaseQty: null,
+                      })}>
+                      <option value="">{t('bill.product')}</option>
+                      {inventory.map(item => <option key={item.id} value={item.id}>{item.names[lang]} ({item.baseUnit})</option>)}
+                    </select>
+                    {row.needsReview && row.matchedItem && (
+                      <button type="button" className="min-h-14 w-full rounded-xl bg-brand-soft disabled:opacity-40"
+                        disabled={!Number.isSafeInteger(row.convertedBaseQty) || (row.convertedBaseQty ?? 0) < 1}
+                        onClick={() => editRow(row.id, { needsReview: false, isConfirmed: true })}>
+                        {t('bill.verified')}
+                      </button>
+                    )}
+
                     {/* Quantity Edit */}
                     <div className="flex items-center justify-between gap-2 pt-1">
                       <div className="text-xs text-ink-muted font-medium">
@@ -416,9 +411,9 @@ export const SnapToStock: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <input
                           type="number"
-                          min="0"
+                          min="1" step="1" disabled={!row.matchedItem}
                           value={row.convertedBaseQty ?? 0}
-                          onChange={(e) => handleUpdateQty(row.id, Number(e.target.value))}
+                          onChange={(e) => editRow(row.id, { convertedBaseQty: e.target.valueAsNumber || null })}
                           className="w-24 min-h-[38px] px-2 text-right rounded-lg bg-canvas border border-line text-sm font-bold text-ink tabular-nums"
                         />
                         <span className="text-xs font-semibold text-ink-muted">
@@ -451,12 +446,12 @@ export const SnapToStock: React.FC = () => {
             <button
               type="button"
               onClick={handleConfirmAll}
-              disabled={confirmedCount === 0}
+              disabled={blocked}
               className="w-full min-h-[56px] py-3.5 px-6 rounded-2xl bg-brand hover:bg-brand-dark disabled:opacity-40 text-white font-bold text-base shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all"
             >
               <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
               <span>
-                Confirm All & Add to Stock ({confirmedCount} items)
+                {practice ? t('bill.done') : `Confirm All & Add to Stock (${confirmedCount} items)`}
               </span>
             </button>
           </div>

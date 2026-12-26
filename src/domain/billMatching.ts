@@ -36,9 +36,16 @@ export function matchBillItemsToInventory(
   });
 
   return extractedItems.map((extracted, idx) => {
-    const searchRes = fuse.search(extracted.name_guess);
-    const bestMatch = searchRes[0]?.item || null;
-    const matchScore = searchRes[0]?.score ?? 1.0;
+    const norm = (s:string) => s.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+    const query = norm(extracted.name_guess);
+    const exact = inventory.filter(item => [...Object.values(item.names), ...item.aliases]
+      .some(name => query && norm(name) === query));
+    const searchRes = exact.length ? [] : fuse.search(query);
+    const candidate = searchRes[0]?.item;
+    const compatible = candidate && extracted.unit && extracted.quantity &&
+      convertToItemBaseUnit(extracted.quantity, extracted.unit, candidate.baseUnit, candidate.packSize).valid;
+    const bestMatch = exact.length === 1 ? exact[0] : compatible ? candidate : null;
+    const matchScore = exact.length === 1 ? 0 : searchRes[0]?.score ?? 1;
 
     let needsReview = false;
     let reviewReason = '';
@@ -47,7 +54,7 @@ export function matchBillItemsToInventory(
     if (extracted.confidence < 0.6) {
       needsReview = true;
       reviewReason = 'Low text recognition confidence';
-    } else if (!bestMatch || matchScore > 0.38) {
+    } else if (!bestMatch || exact.length !== 1) {
       needsReview = true;
       reviewReason = bestMatch ? 'Uncertain item match' : 'Item not in catalogue';
     }
@@ -72,12 +79,17 @@ export function matchBillItemsToInventory(
         needsReview = true;
         reviewReason = conv.reason || 'Unit mismatch';
       }
-    } else if (extracted.quantity !== null && extracted.unit) {
-      // Default unit conversion without item
-      const genConv = convertToGeneralBaseUnit(extracted.quantity, extracted.unit);
-      convertedBaseQty = genConv;
     }
 
+    if (extracted.unit && ['box','carton','packet'].includes(extracted.unit.toLowerCase())) {
+      needsReview = true;
+      reviewReason ||= 'Check the pack size and total base units';
+    }
+    if (extractedItems.some((other,n) => n !== idx && norm(other.name_guess) === query)) {
+      needsReview = true;
+      reviewReason = 'Repeated product. Check both lines.';
+    }
+    if (!bestMatch) convertedBaseQty = null;
     return {
       id: `row-${idx}-${Date.now()}`,
       rawText: extracted.raw_text,
@@ -103,44 +115,21 @@ export function convertToItemBaseUnit(
   baseUnit: BaseUnit,
   packSize?: number
 ): { valid: boolean; qty: number; reason?: string } {
-  const normUnit = unitStr.toLowerCase().trim();
-
-  if (baseUnit === 'g') {
-    if (normUnit === 'kg') return { valid: true, qty: Math.round(qty * 1000) };
-    if (normUnit === 'g') return { valid: true, qty: Math.round(qty) };
-    if (normUnit === 'box' || normUnit === 'carton') {
-      if (packSize) return { valid: true, qty: Math.round(qty * packSize) };
-      return { valid: false, qty: Math.round(qty), reason: 'Carton pack size unknown' };
-    }
-    return { valid: false, qty: Math.round(qty), reason: `Cannot convert ${normUnit} to grams` };
-  }
-
-  if (baseUnit === 'ml') {
-    if (normUnit === 'l' || normUnit === 'ltr' || normUnit === 'liter') {
-      return { valid: true, qty: Math.round(qty * 1000) };
-    }
-    if (normUnit === 'ml') return { valid: true, qty: Math.round(qty) };
-    if (normUnit === 'box' || normUnit === 'carton') {
-      if (packSize) return { valid: true, qty: Math.round(qty * packSize) };
-      return { valid: false, qty: Math.round(qty), reason: 'Carton pack size unknown' };
-    }
-    return { valid: false, qty: Math.round(qty), reason: `Cannot convert ${normUnit} to ml` };
-  }
-
-  // baseUnit === 'pcs'
-  if (normUnit === 'dozen') return { valid: true, qty: Math.round(qty * 12) };
-  if (normUnit === 'pcs' || normUnit === 'packet') return { valid: true, qty: Math.round(qty) };
-  if (normUnit === 'box' || normUnit === 'carton') {
-    if (packSize) return { valid: true, qty: Math.round(qty * packSize) };
-    return { valid: false, qty: Math.round(qty), reason: 'Carton pack size unknown' };
-  }
-
-  return { valid: false, qty: Math.round(qty), reason: `Cannot convert ${normUnit} to pieces` };
-}
-
-function convertToGeneralBaseUnit(qty: number, unitStr: string): number {
-  const norm = unitStr.toLowerCase().trim();
-  if (norm === 'kg' || norm === 'l') return Math.round(qty * 1000);
-  if (norm === 'dozen') return Math.round(qty * 12);
-  return Math.round(qty);
+  const unit = unitStr.toLowerCase().trim();
+  const invalid = (reason:string) => ({valid:false,qty:0,reason});
+  let multiplier: number | undefined;
+  if (unit === 'box' || unit === 'carton') {
+    if (!Number.isSafeInteger(packSize) || !packSize || packSize < 1) return invalid('Unknown pack size');
+    multiplier = packSize;
+  } else if (unit === baseUnit) multiplier = 1;
+  else if (baseUnit === 'g' && unit === 'kg') multiplier = 1000;
+  else if (baseUnit === 'ml' && ['l','ltr','liter'].includes(unit)) multiplier = 1000;
+  else if (baseUnit === 'pcs' && unit === 'dozen') multiplier = 12;
+  else if (baseUnit === 'pcs' && unit === 'packet') multiplier = 1;
+  if (!multiplier) return invalid('Incompatible unit');
+  const total = qty * multiplier;
+  const rounded = Math.round(total);
+  if (!Number.isSafeInteger(rounded) || rounded < 1 || Math.abs(total-rounded)>1e-8)
+    return invalid('Enter whole base units');
+  return {valid:true,qty:rounded};
 }

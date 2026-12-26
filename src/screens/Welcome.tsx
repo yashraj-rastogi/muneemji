@@ -1,13 +1,16 @@
+import { BackupPanel } from '../components/BackupPanel';
+import { ShopMark } from '../components/ShopMark';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../i18n';
-import type { Lang } from '../db/schema';
+import { switchShop, type Lang } from '../db/schema';
 import { triggerHaptic } from '../lib/haptics';
 import { Check } from 'lucide-react';
 
 export const Welcome: React.FC = () => {
   const navigate = useNavigate();
-  const { lang, setLang } = useTranslation();
+  const [busy,setBusy] = React.useState(false);
+  const { t, lang, setLang } = useTranslation();
 
   const handleSelectLanguage = async (selected: Lang) => {
     triggerHaptic(15);
@@ -37,14 +40,14 @@ export const Welcome: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col justify-between p-6 max-w-md mx-auto">
+    <div className="mj-welcome min-h-screen bg-canvas text-ink flex flex-col justify-between p-6 max-w-md mx-auto">
       {/* Hero */}
       <div className="text-center pt-8 pb-4">
         <div className="w-20 h-20 mx-auto rounded-3xl bg-brand-soft flex items-center justify-center text-4xl shadow-xs border border-brand/20">
-          🏪
+          <ShopMark />
         </div>
-        <h1 className="text-2xl font-bold text-ink mt-5 leading-tight">
-          किराना साथी · MuneemJi
+        <h1 className="text-4xl font-bold text-ink mt-3 leading-tight">
+          MuneemJi
         </h1>
         <p className="text-sm text-ink-muted mt-2">
           Choose your preferred language / अपनी भाषा चुनें
@@ -90,6 +93,17 @@ export const Welcome: React.FC = () => {
         })}
       </div>
 
+      <button disabled={busy} className="min-h-14 bg-yellow font-bold" onClick={async ()=>{
+        setBusy(true);
+        try {
+          const {generateDemoData}=await import('../seed/generateDemo');
+          await generateDemoData('kirana', Date.now(), lang);
+          switchShop(true);
+        } catch { setBusy(false); window.alert(t('demo.failed')); }
+      }}>{t('start.demo')}</button>
+      <details className="my-2"><summary className="py-3 text-center text-sm font-bold">{t('backup.restore')}</summary>
+        <BackupPanel welcome />
+      </details>
       {/* Footer Info */}
       <div className="text-center pb-4 text-xs text-ink-muted">
         <span>Offline-first · No internet required · 100% Free</span>

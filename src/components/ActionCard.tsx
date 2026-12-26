@@ -45,7 +45,7 @@ export const ActionCard: React.FC<ActionCardProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className={`w-full text-left p-4 rounded-3xl border shadow-xs hover:shadow-md transition-all duration-200 flex items-center justify-between gap-3 active:scale-[0.98] ${styles.card} ${className}`}
+      className={`mj-card mj-${variant} w-full text-left p-4 rounded-3xl border shadow-xs hover:shadow-md transition-all duration-200 flex items-center justify-between gap-3 active:scale-[0.98] ${styles.card} ${className}`}
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <div className={`w-13 h-13 rounded-2xl flex items-center justify-center shrink-0 ${styles.iconBg}`}>
@@ -53,7 +53,7 @@ export const ActionCard: React.FC<ActionCardProps> = ({
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className={`text-base font-bold leading-tight truncate ${styles.title}`}>
+            <h3 className={`text-base font-bold leading-tight ${styles.title}`}>
               {title}
             </h3>
             {badge && (
@@ -62,7 +62,7 @@ export const ActionCard: React.FC<ActionCardProps> = ({
               </span>
             )}
           </div>
-          <p className="text-xs text-ink-muted mt-0.5 truncate leading-tight">
+          <p className="text-xs text-ink-muted mt-0.5 leading-tight">
             {subtitle}
           </p>
         </div>

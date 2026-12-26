@@ -213,8 +213,8 @@ export default defineConfig({
         name: 'MuneemJi — Dukaan Saathi',
         short_name: 'MuneemJi',
         description: 'Phone-first, offline-first retail assistant for small shopkeepers',
-        theme_color: '#0AA66B',
-        background_color: '#F7F9F8',
+        theme_color: '#065F46',
+        background_color: '#FFF8E7',
         display: 'standalone',
         orientation: 'portrait',
         icons: [
@@ -237,7 +237,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api/],
       },

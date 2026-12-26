@@ -15,7 +15,7 @@ interface QuickActionSheetProps {
   initialTab?: SheetTab;
   onClose: () => void;
   onRecordSale: (item: Item, qty: number) => void;
-  onRecordStockIn: (item: Item, qty: number) => void;
+  onRecordStockIn: (item: Item, qty: number, expiry?: string) => void;
   onRecordCount: (item: Item, qty: number) => void;
   onRecordKhatam: (item: Item) => void;
   onRecordMissed: (item: Item) => void;
@@ -33,6 +33,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
   onRecordMissed,
 }) => {
   const { lang, t } = useTranslation();
+  const [expiry,setExpiry] = useState('');
   const [activeTab, setActiveTab] = useState<SheetTab>(initialTab);
   const [customQty, setCustomQty] = useState<number>(() => {
     return item ? item.defaultSaleQty : 1000;
@@ -50,7 +51,7 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
 
   const handleStockInSelect = (qty: number) => {
     triggerHaptic(15);
-    onRecordStockIn(item, qty);
+    onRecordStockIn(item, qty, expiry);
     onClose();
   };
 
@@ -196,8 +197,11 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
         {activeTab === 'stockIn' && (
           <div className="py-2 space-y-4">
             <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              {t('action.addStock')} (Maal aaya)
+              {t('action.addStock')}
             </div>
+            <label className="block text-sm">{t('stock.expiry')}
+              <input type="month" value={expiry} onChange={e=>setExpiry(e.target.value)} className="min-h-14 w-full rounded-xl border border-line p-2"/>
+            </label>
             <QtyChips
               chips={item.chips}
               baseUnit={item.baseUnit}

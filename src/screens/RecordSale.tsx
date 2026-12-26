@@ -68,7 +68,7 @@ export const RecordSale: React.FC = () => {
     }
 
     const sales = movements
-      .filter((m) => m.type === 'SALE' && !voidedIds.has(m.id))
+      .filter((m) => m.type === 'SALE' && m.at >= new Date().setHours(0,0,0,0) && !voidedIds.has(m.id))
       .sort((a, b) => b.at - a.at);
 
     return sales[0] || null;
@@ -210,8 +210,8 @@ export const RecordSale: React.FC = () => {
           initialTab="sale"
           onClose={() => setActiveSheetItem(null)}
           onRecordSale={(item, qty) => handleQuickSale(item, qty)}
-          onRecordStockIn={async (item, qty) => {
-            await recordStockIn(item.id, qty, 'chips');
+          onRecordStockIn={async (item, qty, expiry) => {
+            await recordStockIn(item.id, qty, 'chips', expiry ? {expiry} : undefined);
           }}
           onRecordCount={async (item, qty) => {
             await recordCount(item.id, qty, 'chips');
