@@ -1,4 +1,5 @@
 import { db, type Movement, type MovementSource } from './schema';
+import { getStockState } from '../domain/stock';
 import { generateId } from '../lib/uuid';
 
 const DEFAULT_SHOP_ID = 'local';
@@ -26,8 +27,25 @@ export async function recordSale(
     source,
   };
 
-  await db.movements.put(movement);
-  return movement;
+  return db.transaction('rw',db.movements,async()=>{
+    const history=await db.movements.where('itemId').equals(itemId).toArray();
+    const state=getStockState(history);
+    if (state.qty!==null && state.qty<qty) throw new Error('INSUFFICIENT');
+    movement.at=Math.max(movement.at,history.reduce((t,m)=>Math.max(t,m.at+1),0));
+    await db.movements.add(movement);
+    return movement;
+  });
+}
+
+export async function trySale(...args:Parameters<typeof recordSale>) {
+  try { return await recordSale(...args); }
+  catch(error) {
+    if (!(error instanceof Error) || error.message!=='INSUFFICIENT') throw error;
+    if (window.confirm('Insufficient stock. Sale cancelled. Record as missed demand? Cancel to recount in Stock.')) {
+      await recordMissed(args[0],args[1]);
+    }
+    return null;
+  }
 }
 
 /**

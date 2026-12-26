@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { ShopMark } from '../components/ShopMark';
-import { getStockState, filterVoidMovements } from '../domain/stock';
+import { getStockState, remainingLots, filterVoidMovements } from '../domain/stock';
 import { isLow, isNotMoving } from '../domain/lists';
 import { useTranslation } from '../i18n';
 import { AppShell } from '../components/AppShell';
@@ -104,7 +104,7 @@ export const Home: React.FC = () => {
   const soon = new Date(today.getFullYear(),today.getMonth()+1,1);
   const cutoff = soon.getFullYear()+'-'+String(soon.getMonth()+1).padStart(2,'0');
   const expiring = items.filter(i=>getStockState(movementsByItem.get(i.id)??[]).qty &&
-    filterVoidMovements(movementsByItem.get(i.id)??[]).some(m=>m.batch?.expiry && m.batch.expiry<=cutoff));
+    remainingLots(movementsByItem.get(i.id)??[]).some(m=>m.expiry && m.expiry<=cutoff));
   // Sync PWA App Badge with running-low item count
   useEffect(() => {
     updateAppBadge(lowStockCount);

@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Item, type Movement } from '../db/schema';
-import { recordSale, voidMovement, recordStockIn, recordCount, recordKhatam, recordMissed } from '../db/ledger';
+import { trySale, voidMovement, recordStockIn, recordCount, recordKhatam, recordMissed } from '../db/ledger';
 import { getStockState } from '../domain/stock';
 import { ItemSearchIndex, filterAndSearchItems } from '../domain/search';
 import { formatQty } from '../domain/units';
@@ -101,7 +101,8 @@ export const RecordSale: React.FC = () => {
   // Handle One-Tap Sale
   const handleQuickSale = async (item: Item, qty?: number) => {
     const saleQty = qty || item.defaultSaleQty;
-    const movement = await recordSale(item.id, saleQty, 'tap');
+    const movement = await trySale(item.id, saleQty, 'tap');
+    if (!movement) return;
 
     const localizedName = item.names[lang] || item.names.hi || item.names.en;
     const formattedQty = formatQty(saleQty, item.baseUnit, lang);
@@ -146,6 +147,7 @@ export const RecordSale: React.FC = () => {
 
         {/* Category Chips Bar */}
         <CategoryChips
+          availableCategories={items.map(item=>item.category)}
           selected={selectedCategory}
           onSelect={setSelectedCategory}
         />

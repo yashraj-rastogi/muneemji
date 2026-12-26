@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Item } from '../db/schema';
 import { getItemByBarcode, linkBarcode } from '../db/repos';
-import { recordSale } from '../db/ledger';
+import { trySale } from '../db/ledger';
 import { startScan } from '../services/scanner';
 import { useTranslation } from '../i18n';
 import { triggerHaptic, triggerSuccessHaptic } from '../lib/haptics';
@@ -24,6 +24,8 @@ export const ScanBarcode: React.FC = () => {
   const mode = searchParams.get('mode') || 'sale'; // 'sale' | 'stock'
   const { lang } = useTranslation();
 
+  const busy = useRef(false);
+  const [manual,setManual]=useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const [scanning, setScanning] = useState(true);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -50,7 +52,9 @@ export const ScanBarcode: React.FC = () => {
   });
 
   const handleBarcodeDetected = async (code: string) => {
-    if (!scanning || unknownCode || recentScannedItem) return;
+    if (busy.current || !scanning || unknownCode || recentScannedItem) return;
+    busy.current=true;
+    setScanError(null);
 
     triggerHaptic(20);
 
@@ -64,7 +68,7 @@ export const ScanBarcode: React.FC = () => {
 
       if (mode === 'sale') {
         const saleQty = item.defaultSaleQty;
-        await recordSale(item.id, saleQty, 'scan');
+        if (!await trySale(item.id, saleQty, 'scan')) { navigate('/stock/'+item.id); return; }
         const formatted = formatQty(saleQty, item.baseUnit, lang);
 
         setRecentScannedItem({
@@ -100,6 +104,7 @@ export const ScanBarcode: React.FC = () => {
   // Start scanner lifecycle
   useEffect(() => {
     if (!scanning || !videoRef.current) return;
+    busy.current=false;
 
     const cleanup = startScan(
       videoRef.current,
@@ -123,7 +128,7 @@ export const ScanBarcode: React.FC = () => {
 
     if (mode === 'sale') {
       const saleQty = item.defaultSaleQty;
-      await recordSale(item.id, saleQty, 'scan');
+      if (!await trySale(item.id, saleQty, 'scan')) { navigate('/stock/'+item.id); return; }
       navigate('/sale');
     } else {
       navigate(`/stock/${item.id}`);
@@ -162,6 +167,10 @@ export const ScanBarcode: React.FC = () => {
         </button>
       </div>
 
+      {scanning && <form className="flex gap-2 px-4 z-30" onSubmit={e=>{e.preventDefault();if(manual.trim()) void handleBarcodeDetected(manual.trim())}}>
+        <input className="rounded-xl p-3 text-black bg-white min-w-0 flex-1" maxLength={100} placeholder="Enter barcode" value={manual} onChange={e=>setManual(e.target.value)}/>
+        <button className="text-white p-3">Find</button>
+      </form>}
       {/* Video Viewport */}
       <div className="relative flex-1 flex items-center justify-center overflow-hidden">
         <video
@@ -173,7 +182,7 @@ export const ScanBarcode: React.FC = () => {
         />
 
         {/* Viewfinder Target Box */}
-        {scanning && (
+        {scanning && !scanError && (
           <div className="relative z-10 w-64 h-64 border-2 border-white/60 rounded-3xl overflow-hidden shadow-2xl flex items-center justify-center">
             {/* Corner accents */}
             <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-brand rounded-tl-xl" />
@@ -225,7 +234,7 @@ export const ScanBarcode: React.FC = () => {
 
       {/* Bottom Hint or Unknown Code Bottom Sheet */}
       <div className="relative z-20 p-4 bg-gradient-to-t from-black/90 via-black/70 to-transparent text-white">
-        {scanning && (
+        {scanning && !scanError && (
           <p className="text-center text-xs text-white/80 pb-3">
             Point camera at any product barcode. Works 100% offline.
           </p>

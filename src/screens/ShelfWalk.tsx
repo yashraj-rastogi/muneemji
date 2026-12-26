@@ -74,15 +74,7 @@ export const ShelfWalk: React.FC = () => {
     navigate('/');
   };
 
-  const handleMarkAllSufficient = async () => {
-    triggerHaptic(15);
-    for (let i = currentIndex; i < items.length; i++) {
-      const it = items[i];
-      await recordCount(it.id, it.minQty * 2, 'shelfwalk');
-    }
-    await setSetting('onboardingDone', true);
-    navigate('/');
-  };
+
 
   if (loading) {
     return (
@@ -183,14 +175,7 @@ export const ShelfWalk: React.FC = () => {
 
       {/* Bottom Actions */}
       <div className="space-y-2 pt-5 pb-2">
-        <button
-          type="button"
-          onClick={handleMarkAllSufficient}
-          className="w-full min-h-[48px] py-2.5 px-4 rounded-2xl bg-brand-soft border border-brand/30 text-brand-dark font-bold text-sm flex items-center justify-center gap-2 active:scale-98 shadow-xs"
-        >
-          <CheckCircle2 className="w-4 h-4 text-brand" />
-          <span>Sab Kaafi Hai · Finish Setup (सब ठीक है)</span>
-        </button>
+
 
         <div className="grid grid-cols-2 gap-2.5">
           <button

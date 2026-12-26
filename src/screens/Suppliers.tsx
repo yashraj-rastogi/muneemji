@@ -1,3 +1,4 @@
+import { phoneNumber } from "../domain/share";
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -39,12 +40,13 @@ export const Suppliers: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (whatsapp.trim() && !phoneNumber(whatsapp)) return alert('Enter a 10-digit Indian mobile number or include the country code.');
 
     triggerHaptic(15);
     await putSupplier({
       id: editingId || undefined,
       name: name.trim(),
-      whatsapp: whatsapp.trim() || undefined,
+      whatsapp: phoneNumber(whatsapp) || undefined,
       leadTimeDays: Math.max(1, Number(leadTimeDays)),
     });
 

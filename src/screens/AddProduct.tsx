@@ -43,6 +43,7 @@ export const AddProduct: React.FC = () => {
     setSuggesting(true);
     try {
       const data = await suggestItem(name.trim());
+      if (!data) return alert(navigator.onLine ? 'No suggestion available. Enter details manually.' : 'Offline. Enter details manually or retry when online.');
       if (data) {
         if (data.category) setCategory(data.category as Category);
         if (data.base_unit) handleUnitChange(data.base_unit as BaseUnit);
@@ -83,11 +84,19 @@ export const AddProduct: React.FC = () => {
       createdAt: Date.now(),
     };
 
-    await db.items.put(newItem);
-
-    // Link barcode if this item was created from an unknown barcode scan
-    if (barcodeParam) {
-      await linkBarcode(barcodeParam, newItem.id);
+    const canonical=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+    const saved=await db.transaction('rw',db.items,db.barcodes,async()=>{
+      if (barcodeParam && await db.barcodes.get(barcodeParam)) return false;
+      const match=await db.items.filter(i=>!i.archived && [...Object.values(i.names),...i.aliases].some(n=>canonical(n)===canonical(name))).first();
+      if (match) return match;
+      await db.items.add(newItem);
+      if (barcodeParam) await linkBarcode(barcodeParam,newItem.id);
+      return true;
+    });
+    if (!saved) return alert('Barcode already linked. Scan again.');
+    if (saved!==true) {
+      if (confirm('Product exists. Open it instead? Cancel to enter a distinct pack size or variant.')) navigate('/stock/'+saved.id);
+      return;
     }
 
     navigate('/stock');

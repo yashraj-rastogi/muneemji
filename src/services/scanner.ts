@@ -54,6 +54,7 @@ export function startScan(
     };
 
     const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    if (isStopped) { stream.getTracks().forEach(t=>t.stop()); return stream; }
     activeStream = stream;
     video.srcObject = stream;
     video.setAttribute('playsinline', 'true'); // Required for iOS Safari
@@ -102,7 +103,9 @@ export function startScan(
 
       zxingReader = new BrowserMultiFormatReader();
       // Decode continuously from video element
-      zxingReader.decodeFromVideoElement(video, (result: any, err: any) => {
+      // ZXing waits for a new playing event after attaching its listeners.
+      video.pause();
+      await zxingReader.decodeFromVideoElementContinuously(video, (result: any, err: any) => {
         if (isStopped) return;
         if (result) {
           handleDetectedCode(result.getText());

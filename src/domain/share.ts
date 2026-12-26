@@ -105,11 +105,18 @@ export function generateWhatsAppLink(
   phoneDigits: string | undefined,
   message: string
 ): string {
-  const cleanPhone = (phoneDigits || '').replace(/\D/g, '');
+  const cleanPhone = phoneNumber(phoneDigits || '');
   const encodedText = encodeURIComponent(message);
 
   if (cleanPhone) {
     return `https://wa.me/${cleanPhone}?text=${encodedText}`;
   }
   return `https://wa.me/?text=${encodedText}`;
+}
+
+export function phoneNumber(value:string) {
+  const digits=value.trim().replace(/[\s()-]/g,'').replace(/^\+/,'');
+  if (/^[6-9]\d{9}$/.test(digits)) return '91'+digits;
+  if (digits.startsWith('91')) return /^91[6-9]\d{9}$/.test(digits)?digits:'';
+  return /^[1-9]\d{10,14}$/.test(digits)?digits:'';
 }

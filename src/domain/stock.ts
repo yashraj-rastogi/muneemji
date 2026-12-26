@@ -112,3 +112,27 @@ export function getStockState(
     baselineAt,
   };
 }
+
+// Allocate sales to the earliest expiring lot. Recounts reconcile the total
+// without inventing dates for newly discovered units.
+export function remainingLots(rows: Movement[]) {
+  const lots: {qty:number; expiry?:string}[] = [];
+  for (const m of filterVoidMovements(rows).sort((a,b)=>a.at-b.at)) {
+    if (m.type==='KHATAM') { lots.length=0; continue; }
+    if (m.type==='MISSED') continue;
+    const delta=m.type==='COUNT' ? m.qty-lots.reduce((n,l)=>n+l.qty,0)
+      : m.type==='SALE' ? -m.qty : m.qty;
+    if (delta>0) {
+      lots.push({qty:delta,expiry:m.batch?.expiry});
+      lots.sort((a,b)=>(a.expiry??'9999-99').localeCompare(b.expiry??'9999-99'));
+    }
+    let need=-delta;
+    while (need>0 && lots.length) {
+      const used=Math.min(need,lots[0].qty);
+      lots[0].qty-=used;
+      need-=used;
+      if (!lots[0].qty) lots.shift();
+    }
+  }
+  return lots;
+}

@@ -44,6 +44,9 @@ with sync_playwright() as pw:
     print("Category switch and return passed")
     p.evaluate("navigator.serviceWorker.ready.then(()=>true)")
     c.set_offline(True)
+    # Keep navigator.onLine aligned with network emulation across service-worker reloads.
+    p.add_init_script("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>sessionStorage.offlineTest!=='1'})")
+    p.evaluate("sessionStorage.offlineTest='1'")
     go("sale")
     p.locator('[aria-label^="Sell "]').first.click()
     p.get_by_text("Undo", exact=True).last.click()
@@ -90,6 +93,7 @@ with sync_playwright() as pw:
     p.reload()
     p.get_by_text("Waiting to upload").wait_for()
     c.set_offline(False)
+    p.evaluate("sessionStorage.removeItem('offlineTest');window.dispatchEvent(new Event('online'))")
     p.get_by_text("Review invoice", exact=True).click()
     assert p.get_by_text("Confirm All & Add").is_disabled()
     p.locator("select").first.select_option(index=1)

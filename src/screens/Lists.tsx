@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Item, type Movement } from '../db/schema';
-import { recordStockIn, recordCount, recordKhatam, recordMissed, recordSale } from '../db/ledger';
+import { recordStockIn, recordCount, recordKhatam, recordMissed, trySale } from '../db/ledger';
 import { getStockState } from '../domain/stock';
 import { isLow, isNotMoving, getDaysSinceLastSale } from '../domain/lists';
 import { calculateSellRate } from '../domain/sellRate';
@@ -36,6 +36,7 @@ type ListTab = 'reorder' | 'low' | 'noMovement';
 export const Lists: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const storeName = useLiveQuery(async () => String((await db.settings.get('shopName'))?.value || 'Kirana Store'));
   const { lang, t } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<ListTab>('reorder');
@@ -493,7 +494,7 @@ export const Lists: React.FC = () => {
             <div className="space-y-4 pt-4">
               {supplierGroups.map((group, idx) => {
                 const groupTitle = group.supplier ? group.supplier.name : 'General / Other Items';
-                const message = formatWhatsAppOrderMessage(group, 'Kirana Store', lang);
+                const message = formatWhatsAppOrderMessage(group, storeName || 'Kirana Store', lang);
                 const waLink = generateWhatsAppLink(group.supplier?.whatsapp, message);
 
                 return (
@@ -542,7 +543,7 @@ export const Lists: React.FC = () => {
           initialTab="stockIn"
           onClose={() => setActiveSheetItem(null)}
           onRecordSale={async (item, qty) => {
-            await recordSale(item.id, qty, 'chips');
+            await trySale(item.id, qty, 'chips');
           }}
           onRecordStockIn={async (item, qty, expiry) => {
             await recordStockIn(item.id, qty, 'chips', expiry ? {expiry} : undefined);
