@@ -30,6 +30,7 @@ export interface Item {
   costPricePaise?: number;    // reserved
   createdAt: number;
   archived?: boolean;
+  hiddenByShopType?: boolean;
 }
 
 export interface Movement {

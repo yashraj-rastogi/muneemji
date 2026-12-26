@@ -29,6 +29,19 @@ with sync_playwright() as pw:
     p.wait_for_timeout(450)
     assert not rows()
     print("No invented movements")
+    for category, shown, hidden in [
+        ("Stationery & Books", "Classmate Notebook Ruled 172p", "Sugar"),
+        ("Kirana", "Sugar", "Classmate Notebook Ruled 172p"),
+    ]:
+        go("more")
+        button = p.locator("button").filter(has_text=category).first
+        button.click()
+        p.wait_for_timeout(300)
+        go("stock")
+        p.get_by_text(shown, exact=True).first.wait_for()
+        assert not p.get_by_text(hidden, exact=True).count()
+    assert not rows()
+    print("Category switch and return passed")
     p.evaluate("navigator.serviceWorker.ready.then(()=>true)")
     c.set_offline(True)
     go("sale")

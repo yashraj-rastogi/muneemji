@@ -114,6 +114,7 @@
   "prompt.shelfWalk": "Samaan ki ginti",
   "prompt.shelfWalkDesc": "Quantity pata ho toh tap karo, nahi toh chhod do.",
   "shopType.kirana": "Kirana & Ration",
+  "shopType.error": "Starter items update nahi hue. Phir try karein.",
   "shopType.stationery": "Stationery & Books",
   "shopType.hardware": "Hardware & Bijli",
   "shopType.general": "General Store",

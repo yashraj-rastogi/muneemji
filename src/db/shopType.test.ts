@@ -1,0 +1,31 @@
+import 'fake-indexeddb/auto';
+import { expect, test } from 'vitest';
+import { db } from './schema';
+import { changeShopType } from './shopType';
+import { getCatalogueForShopType, convertCatalogueToItem } from '../catalogue';
+import { recordSale } from './ledger';
+
+test('switching categories refreshes legacy starters without losing merchant inventory', async () => {
+  const items = getCatalogueForShopType('kirana').slice(0, 15).map(entry => convertCatalogueToItem(entry));
+  const [plain, sold, linked, edited, archived] = items;
+  edited.minQty++;
+  archived.archived = true;
+  await db.items.bulkAdd(items);
+  await db.barcodes.add({ code: '1234', itemId: linked.id, createdAt: 1 });
+  await recordSale(sold.id, 1);
+  const active = () => db.items.filter(i => !i.archived).primaryKeys();
+  await changeShopType('stationery');
+  await changeShopType('stationery');
+  expect(await active()).toHaveLength(18);
+  expect(await active()).toEqual(expect.arrayContaining([sold.id, linked.id, edited.id]));
+  expect(await active()).not.toContain(plain.id);
+  await changeShopType('hardware');
+  expect((await active()).filter(id => id.startsWith('hardware.'))).toHaveLength(15);
+  await changeShopType('general');
+  expect((await active()).some(id => id.startsWith('stationery.'))).toBe(true);
+  await changeShopType('kirana');
+  expect(await active()).toHaveLength(14);
+  expect(await active()).toContain(plain.id);
+  expect(await active()).not.toContain(archived.id);
+  expect(await db.movements.count()).toBe(1);
+});

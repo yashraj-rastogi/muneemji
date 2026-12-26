@@ -121,6 +121,7 @@
   "prompt.shelfWalkDesc": "मात्रा पता हो तो टैप करें, नहीं तो छोड़ दें।",
   
   "shopType.kirana": "किराना और राशन",
+  "shopType.error": "शुरुआती सामान अपडेट नहीं हुआ। फिर प्रयास करें।",
   "shopType.stationery": "स्टेशनरी और किताबें",
   "shopType.hardware": "हार्डवेयर और बिजली",
   "shopType.general": "जनरल स्टोर",
