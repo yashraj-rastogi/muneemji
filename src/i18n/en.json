@@ -1,4 +1,10 @@
 {
+  "backup.title": "Shop backup",
+  "backup.scope": "JSON saves records and supplier contacts. Keep it private. Photos and pending scans stay here. Restore on the welcome screen of an empty shop.",
+  "backup.restore": "Restore backup",
+  "backup.json": "Save JSON",
+  "backup.preview": "{items} products · {moves} movements",
+  "backup.error": "Check the backup file and available space. Restore needs an empty shop.",
   "q.info": "Photos stay on this device until saved or removed. Pending photos upload for extraction when online.",
   "q.queued": "Waiting to upload",
   "q.done": "Review invoice",

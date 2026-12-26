@@ -1,3 +1,4 @@
+import { BackupPanel } from '../components/BackupPanel';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../i18n';
@@ -363,6 +364,7 @@ export const Settings: React.FC = () => {
           )}
         </div>
 
+        <BackupPanel />
         {/* Storage & Offline Status */}
         <div className="p-4 rounded-3xl bg-surface border border-line shadow-xs space-y-3">
           <div className="flex items-center gap-2 text-xs font-bold text-ink-muted uppercase tracking-wider">

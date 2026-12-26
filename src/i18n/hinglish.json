@@ -1,4 +1,10 @@
 {
+  "backup.title": "Dukaan ka backup",
+  "backup.scope": "JSON mein records aur supplier contacts hain. Private rakhein. Photos aur pending scans yahin rahenge. Khali dukaan ki welcome screen se restore karein.",
+  "backup.restore": "Backup restore karein",
+  "backup.json": "JSON save karein",
+  "backup.preview": "{items} items · {moves} entries",
+  "backup.error": "File aur space check karein. Restore ke liye khali dukaan chahiye.",
   "q.info": "Save ya remove karne tak photos yahin rahengi. Online hote hi upload hongi.",
   "q.queued": "Upload baaki",
   "q.done": "Bill check karein",

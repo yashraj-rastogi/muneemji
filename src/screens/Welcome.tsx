@@ -1,3 +1,4 @@
+import { BackupPanel } from '../components/BackupPanel';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../i18n';
@@ -90,6 +91,7 @@ export const Welcome: React.FC = () => {
         })}
       </div>
 
+      <BackupPanel welcome />
       {/* Footer Info */}
       <div className="text-center pb-4 text-xs text-ink-muted">
         <span>Offline-first · No internet required · 100% Free</span>
