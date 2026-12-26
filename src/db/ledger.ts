@@ -12,7 +12,7 @@ export async function recordSale(
   qty: number,
   source: MovementSource = 'tap'
 ): Promise<Movement> {
-  if (qty <= 0) {
+  if (!Number.isSafeInteger(qty) || qty <= 0) {
     throw new Error('Sale quantity must be greater than zero');
   }
 
@@ -21,7 +21,7 @@ export async function recordSale(
     shopId: DEFAULT_SHOP_ID,
     itemId,
     type: 'SALE',
-    qty: Math.round(qty),
+    qty,
     at: Date.now(),
     source,
   };
@@ -39,7 +39,7 @@ export async function recordStockIn(
   source: MovementSource = 'chips',
   batch?: { expiry?: string; lot?: string }
 ): Promise<Movement> {
-  if (qty <= 0) {
+  if (!Number.isSafeInteger(qty) || qty <= 0) {
     throw new Error('Stock-in quantity must be greater than zero');
   }
 
@@ -48,7 +48,7 @@ export async function recordStockIn(
     shopId: DEFAULT_SHOP_ID,
     itemId,
     type: 'STOCK_IN',
-    qty: Math.round(qty),
+    qty,
     at: Date.now(),
     source,
     batch,
@@ -67,7 +67,7 @@ export async function recordCount(
   qty: number,
   source: MovementSource = 'shelfwalk'
 ): Promise<Movement> {
-  if (qty < 0) {
+  if (!Number.isSafeInteger(qty) || qty < 0) {
     throw new Error('Count quantity cannot be negative');
   }
 
@@ -76,7 +76,7 @@ export async function recordCount(
     shopId: DEFAULT_SHOP_ID,
     itemId,
     type: 'COUNT',
-    qty: Math.round(qty),
+    qty,
     at: Date.now(),
     source,
   };
@@ -116,12 +116,13 @@ export async function recordMissed(
   qty: number = 1,
   source: MovementSource = 'chips'
 ): Promise<Movement> {
+  if (!Number.isSafeInteger(qty) || qty < 1) throw new Error('Invalid quantity');
   const movement: Movement = {
     id: generateId(),
     shopId: DEFAULT_SHOP_ID,
     itemId,
     type: 'MISSED',
-    qty: Math.max(1, Math.round(qty)),
+    qty,
     at: Date.now(),
     source,
   };
@@ -135,10 +136,18 @@ export async function recordMissed(
  * Past movements are NEVER mutated or deleted.
  */
 export async function voidMovement(movementId: string): Promise<Movement> {
+  return db.transaction('rw', db.movements, () => appendVoid(movementId));
+}
+
+async function appendVoid(movementId: string): Promise<Movement> {
   const target = await db.movements.get(movementId);
   if (!target) {
     throw new Error(`Movement ${movementId} not found`);
   }
+
+  if (target.type === 'VOID') throw new Error('Cannot undo a reversal');
+  const prior = await db.movements.where('refId').equals(target.id).first();
+  if (prior) return prior;
 
   const voidRecord: Movement = {
     id: generateId(),

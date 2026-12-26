@@ -1,4 +1,9 @@
 {
+  "demo.failed": "Demo update failed. Retry.",
+  "demo.reset": "Clear the separate demo shop?",
+  "demo.info": "Choose a sample shop to replace the demo. Your own shop stays separate.",
+  "demo.exit": "Demo shop · Return to my shop",
+  "start.unknown": "Start without stock counts",
   "app.title": "MuneemJi",
   "app.subtitle": "Dukaan Saathi",
   "nav.home": "Home",

@@ -1,4 +1,9 @@
 {
+  "demo.failed": "Demo update nahi hua. Dobara try karein.",
+  "demo.reset": "Demo dukaan saaf karein?",
+  "demo.info": "Demo badalne ke liye dukaan chunein. Aapki dukaan alag rahegi.",
+  "demo.exit": "Demo · Apni dukaan par lautein",
+  "start.unknown": "Bina ginti shuru karein",
   "app.title": "MuneemJi",
   "app.subtitle": "Dukaan Saathi",
   "nav.home": "Home",

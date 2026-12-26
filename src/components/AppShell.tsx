@@ -1,3 +1,5 @@
+import { inDemo, switchShop } from '../db/schema';
+import { useTranslation } from '../i18n';
 import React from 'react';
 import { AppHeader } from './AppHeader';
 import { BottomNav } from './BottomNav';
@@ -19,8 +21,12 @@ export const AppShell: React.FC<AppShellProps> = ({
   headerSubtitle,
   headerRightAction,
 }) => {
+  const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col antialiased selection:bg-brand-soft">
+      {inDemo && <button className="min-h-14 bg-amber-200 font-bold text-black" onClick={() => switchShop(false)}>
+        {t('demo.exit')}
+      </button>}
       {showHeader && (
         <AppHeader
           title={headerTitle}

@@ -1,7 +1,7 @@
-import { db, type Item, type Movement, type ShopType, type Supplier } from '../db/schema';
+import { demoDb, type Lang, type Item, type Movement, type ShopType, type Supplier } from '../db/schema';
 import { createPRNG } from '../lib/prng';
 import { generateId } from '../lib/uuid';
-import { getSetting, setSetting } from '../db/repos';
+
 import kiranaCatalogue from '../catalogue/kirana.json';
 import stationeryCatalogue from '../catalogue/stationery.json';
 import hardwareCatalogue from '../catalogue/hardware.json';
@@ -201,19 +201,12 @@ function pickSaleQty(item: Item, prng: () => number): number {
 
 export async function generateDemoData(
   targetType?: ShopType,
-  now: number = Date.now()
+  now: number = Date.now(),
+  lang: Lang = 'hi'
 ): Promise<void> {
   const prng = createPRNG(42); // Deterministic seed
 
-  // 1. Determine active shop type
-  const effectiveShopType: ShopType = targetType || (await getSetting<ShopType>('shopType', 'kirana'));
-  if (targetType) {
-    await setSetting('shopType', targetType);
-  }
-
-  // 2. Clear old seed movements and seed suppliers first
-  await clearDemoData();
-
+  const effectiveShopType = targetType ?? 'kirana';
   // 3. Resolve items for this category / shop type
   const supplierConfig = getSuppliersForShopType(effectiveShopType);
   const catItems = pickCatalogueItemsForShop(effectiveShopType);
@@ -223,10 +216,6 @@ export async function generateDemoData(
     item.supplierId = supplierConfig.getSupplierId(item);
     return item;
   });
-
-  // Save items in bulk
-  await db.items.bulkPut(allItems);
-  await db.suppliers.bulkPut(supplierConfig.suppliers);
 
   // 4. Divide items into realistic velocity cohorts:
   // - Fast movers (~25% of items: frequent daily sales)
@@ -404,35 +393,23 @@ export async function generateDemoData(
   }
 
   // Insert movements in bulk
-  await db.movements.bulkPut(movements);
+  await demoDb.transaction('rw', demoDb.tables, async () => {
+    await resetTables();
+    await demoDb.items.bulkAdd(allItems);
+    await demoDb.suppliers.bulkAdd(supplierConfig.suppliers);
+    await demoDb.movements.bulkAdd(movements);
+    await demoDb.settings.bulkPut([
+      { key: 'shopType', value: effectiveShopType },
+      { key: 'onboardingDone', value: true },
+      { key: 'lang', value: lang },
+    ]);
+  });
 }
 
-/**
- * Remove only seed data from the database.
- * Leaves any real user transactions intact!
- */
-export async function clearDemoData(): Promise<void> {
-  // Delete all movements with source 'seed'
-  const seedMovements = await db.movements
-    .where('source')
-    .equals('seed')
-    .toArray();
-  const seedIds = seedMovements.map((m) => m.id);
-  await db.movements.bulkDelete(seedIds);
+async function resetTables() {
+  for (const table of demoDb.tables) await table.clear();
+}
 
-  // Delete all demo suppliers across all shop types
-  const demoSupplierIds = [
-    'sup-groceries',
-    'sup-dairy',
-    'sup-spices',
-    'sup-paper',
-    'sup-writing',
-    'sup-art',
-    'sup-electrical',
-    'sup-fasteners',
-    'sup-tools',
-    'sup-general-wholesale',
-    'sup-hardware-depot',
-  ];
-  await db.suppliers.bulkDelete(demoSupplierIds);
+export function clearDemoData() {
+  return demoDb.transaction('rw', demoDb.tables, resetTables);
 }
