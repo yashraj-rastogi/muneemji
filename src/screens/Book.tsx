@@ -142,19 +142,19 @@ export default function Book() {
           0,
         ),
       )
-    : 'Add costs for all products';
+    : label('book.missing');
   const report = [
     store,
     new Date().toLocaleDateString('en-IN'),
-    'Net billed ' + money(sum('bill') - sum('refund')),
+    label('book.net') + ' ' + money(sum('bill') - sum('refund')),
     ...modes.map(
-      (m) => m + ' sales ' + money(sum('bill', m) - sum('refund', m)),
+      (m) => label('book.'+m) + ' ' + label('book.sales') + ' ' + money(sum('bill', m) - sum('refund', m)),
     ),
-    'Credit recovered ' + money(sum('collection')),
-    'Goods received ' + money(sum('delivery') - sum('purchaseReturn')),
-    'Supplier payments ' + money(sum('payment')),
-    'Estimated gross profit ' + profit,
-    'Excludes unpriced quick sales.',
+    label('book.collected') + ' ' + money(sum('collection')),
+    label('book.received') + ' ' + money(sum('delivery') - sum('purchaseReturn')),
+    label('book.paid') + ' ' + money(sum('payment')),
+    label('book.profit') + ' ' + profit,
+    label('book.excludes'),
   ].join('\n');
   const receipt = (e: Entry) =>
     [
@@ -462,7 +462,7 @@ export default function Book() {
               <p className="text-sm">
                 {order
                   ? 'Stock changes on receipt. Record payments in Khata.'
-                  : 'Records payment method only. Check payment before saving.'}
+                  : label('book.method')}
               </p>
               <button
                 className={action + ' w-full'}
@@ -496,7 +496,7 @@ export default function Book() {
                 )
               }
             >
-              Save closing report
+              {label('book.download')}
             </button>
             <a
               className={light + ' block'}
@@ -638,7 +638,7 @@ export default function Book() {
                     className={light}
                     onClick={() => downloadText(receipt(e), 'MuneemJi-' + e.id)}
                   >
-                    Save receipt
+                    {label('book.receipt')}
                   </button>
                   {follow(e)}
                 </section>

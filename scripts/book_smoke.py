@@ -81,3 +81,6 @@ with sync_playwright() as pw:
     see("Asha · ₹13.00")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     print("Hindi khata with larger text passed")
+    click("आज")
+    see("उधार वसूली ₹10.00")
+    see("आज का हिसाब डाउनलोड करें")
