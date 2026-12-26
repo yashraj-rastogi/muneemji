@@ -1,4 +1,12 @@
 {
+  "q.info": "Photos stay on this device until saved or removed. Pending photos upload for extraction when online.",
+  "q.queued": "Waiting to upload",
+  "q.done": "Review invoice",
+  "q.processing": "Reading invoice",
+  "q.failed": "Retry",
+  "q.missing": "Photo missing. Retake it.",
+  "q.remove": "Remove photo",
+  "q.error": "Unable to save photo. Try a smaller image or free storage.",
   "bill.check": "Verify product and quantity in base units, or remove this row.",
   "bill.verified": "I checked this product and quantity",
   "bill.product": "Choose an existing product",

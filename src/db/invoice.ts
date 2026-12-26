@@ -14,7 +14,7 @@ export async function fileKey(file: Blob) {
 
 export async function commitInvoice(key: string, rows: MatchedBillRow[]) {
   if (!key || !rows.length || !rows.every(approved)) throw new Error('Unresolved invoice');
-  return db.transaction('rw', db.items, db.movements, db.settings, async () => {
+  return db.transaction('rw', db.items, db.movements, db.settings, db.photoQueue, async () => {
     const receipt = 'invoice:' + key;
     if (await db.settings.get(receipt)) return false;
     for (const row of rows) {
@@ -25,6 +25,7 @@ export async function commitInvoice(key: string, rows: MatchedBillRow[]) {
       await recordStockIn(item.id, row.convertedBaseQty!, 'gemma');
     }
     await db.settings.add({ key: receipt, value: Date.now() });
+    await db.photoQueue.delete(key);
     return true;
   });
 }

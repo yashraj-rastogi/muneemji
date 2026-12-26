@@ -62,6 +62,9 @@ export interface BarcodeMap {
 export interface PhotoJob {
   id: string;
   blob?: Blob;
+  lease?: string;
+  nextAt?: number;
+  attempts?: number;
   mimeType: string;
   lang: Lang;
   shopType: ShopType;

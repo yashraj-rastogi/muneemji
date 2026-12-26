@@ -1,10 +1,11 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type ShopType } from '../db/schema';
-import { approved, commitInvoice, fileKey } from '../db/invoice';
+import { enqueue, processJob, drain } from '../services/photoQueue';
+import { db, type PhotoJob, type ShopType } from '../db/schema';
+import { approved, commitInvoice } from '../db/invoice';
 import { getSetting } from '../db/repos';
-import { parseBillPhoto, type ExtractedBillItem } from '../services/gemmaClient';
+import { type ExtractedBillItem } from '../services/gemmaClient';
 import { matchBillItemsToInventory, type MatchedBillRow } from '../domain/billMatching';
 
 import { useTranslation } from '../i18n';
@@ -40,6 +41,16 @@ export const SnapToStock: React.FC = () => {
   const [extractedRows, setExtractedRows] = useState<MatchedBillRow[]>([]);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
+  const jobs = useLiveQuery(() => db.photoQueue.orderBy('createdAt').toArray()) ?? [];
+  React.useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
+  const review = (job: PhotoJob) => {
+    key.current = job.id;
+    setPractice(false);
+    setPhotoPreview(job.blob ? URL.createObjectURL(job.blob) : null);
+    setExtractedRows(matchBillItemsToInventory(JSON.parse(job.resultJson!), inventory));
+    setSnapState('review');
+  };
+
   const handleCaptureClick = () => {
     fileInputRef.current?.click();
   };
@@ -51,41 +62,21 @@ export const SnapToStock: React.FC = () => {
     triggerHaptic(15);
     setPractice(false);
     e.target.value = '';
-    setPhotoPreview(URL.createObjectURL(file));
     setSnapState('loading');
-    setLoadingMessage('Optimizing image & reading with Gemma 4...');
-
-    const shopType = await getSetting<ShopType>('shopType', 'kirana');
-
+    setLoadingMessage(t('q.processing'));
     try {
-      key.current = await fileKey(file);
-      const response = await parseBillPhoto(file, shopType, lang);
-
-      if (response.queued) {
-        setSnapState('capture');
-        alert(response.error);
-        return;
-      }
-
-      if (!response.ok || !response.data) {
-        throw new Error(response.error || 'Failed to extract items from photo');
-      }
-
-      const rawItems = response.data.items;
-      if (rawItems.length === 0) {
-        setErrorMessage('Photo saaf nahi hai (No legible text found). Please try again with good lighting.');
+      const id = await enqueue(file,lang,await getSetting<ShopType>('shopType','kirana'));
+      if (!id) {
+        setErrorMessage(t('bill.duplicate'));
         setSnapState('error');
         return;
       }
-
-      // Match against inventory
-      const matched = matchBillItemsToInventory(rawItems, inventory);
-      setExtractedRows(matched);
-      setSnapState('review');
-      triggerSuccessHaptic();
-    } catch (err: any) {
-      console.error(err);
-      setErrorMessage(err.message || 'Error processing document');
+      if (navigator.onLine) await processJob(id);
+      const job = await db.photoQueue.get(id);
+      if (job?.status === 'done') review(job);
+      else setSnapState('capture');
+    } catch {
+      setErrorMessage(t('q.error'));
       setSnapState('error');
     }
   };
@@ -173,6 +164,21 @@ export const SnapToStock: React.FC = () => {
         {/* State 1: Capture */}
         {snapState === 'capture' && (
           <div className="space-y-5 pt-2">
+            <p className="text-sm">{t('q.info')}</p>
+            {jobs.map(job => (
+              <div key={job.id} className="rounded-xl bg-surface p-3">
+                <time className="text-sm">{new Date(job.createdAt).toLocaleString()}</time>
+                <div className="flex justify-between gap-2">
+                  <button className="min-h-14 font-bold text-brand-dark" disabled={!job.blob || !['done','failed'].includes(job.status)}
+                    onClick={async () => {
+                      if (job.status === 'done') return review(job);
+                      await db.photoQueue.update(job.id,{status:'queued',attempts:0,nextAt:0});
+                      await drain();
+                    }}>{t(job.blob ? 'q.'+job.status : 'q.missing')}</button>
+                  <button className="min-h-14 text-danger" onClick={() => db.photoQueue.delete(job.id)}>{t('q.remove')}</button>
+                </div>
+              </div>
+            ))}
             <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-soft/90 via-sky/50 to-surface border border-line text-center space-y-4 shadow-xs">
               <div className="w-20 h-20 rounded-3xl bg-surface border border-brand/20 flex items-center justify-center text-4xl mx-auto shadow-xs">
                 📸

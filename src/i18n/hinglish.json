@@ -1,4 +1,12 @@
 {
+  "q.info": "Save ya remove karne tak photos yahin rahengi. Online hote hi upload hongi.",
+  "q.queued": "Upload baaki",
+  "q.done": "Bill check karein",
+  "q.processing": "Bill padh rahe hain",
+  "q.failed": "Retry karein",
+  "q.missing": "Photo phir se lein.",
+  "q.remove": "Photo hatayein",
+  "q.error": "Photo save nahi hui. Chhoti photo lein ya space banayein.",
   "bill.check": "Item aur base unit ki matra check karein ya row hatayein.",
   "bill.verified": "Maine item aur matra check kar li hai",
   "bill.product": "List se item chunein",
