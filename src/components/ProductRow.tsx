@@ -1,3 +1,5 @@
+import { salePrice } from '../domain/saleRate';
+import { money } from '../domain/trade';
 import React, { useState } from 'react';
 import type { Item, StockState } from '../db/schema';
 import { formatQty } from '../domain/units';
@@ -33,6 +35,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
   // Determine localized name
   const localizedName = item.names[lang] || item.names.hi || item.names.en;
   const secondaryName = lang !== 'en' ? item.names.en : item.names.hi;
+  const tapPrice = mode === "sale" ? salePrice(item, item.defaultSaleQty) : undefined;
 
   // Derive status
   let status: StatusType = 'inStock';
@@ -95,6 +98,11 @@ export const ProductRow: React.FC<ProductRowProps> = ({
           )}
         </div>
 
+        {tapPrice !== undefined && (
+          <p className="text-xs mt-1 font-semibold text-brand-dark">
+            {t("rate.preview", { qty: formatQty(item.defaultSaleQty, item.baseUnit, lang), price: money(tapPrice) })}
+          </p>
+        )}
         {/* Stock info strip */}
         <div className="flex items-center gap-2 mt-1.5 flex-wrap">
           {stockState && stockState.qty !== null ? (

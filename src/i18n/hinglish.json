@@ -1,4 +1,12 @@
 {
+  "rate.heading": "One-tap ki keemat · ₹",
+  "rate.price": "Selling price",
+  "rate.quantity": "Itni quantity ke liye ({unit})",
+  "rate.tap": "Har tap ki quantity ({unit})",
+  "rate.preview": "Ek tap · {qty} = {price}",
+  "rate.optional": "Sirf stock ghatane ke liye price khaali rakhein.",
+  "rate.invalid": "Price, poori quantity aur MRP check karein.",
+  "rate.failed": "Stock save nahi hua. Item phir se khol kar try karein.",
   "backup.verify": "Backup check karein",
   "backup.verifyHint": "Dukaan ka data badle bina is device par JSON file check karein.",
   "backup.pass": "Sirf encrypted backup ka password",

@@ -1,3 +1,6 @@
+import { receiveStock } from '../db/receiveStock';
+import { SalePrice } from './SalePrice';
+import { priceDraft, parsePrice } from '../domain/saleRate';
 import React, { useState } from 'react';
 import type { Item, StockState } from '../db/schema';
 import { formatQty } from '../domain/units';
@@ -15,7 +18,6 @@ interface QuickActionSheetProps {
   initialTab?: SheetTab;
   onClose: () => void;
   onRecordSale: (item: Item, qty: number) => void;
-  onRecordStockIn: (item: Item, qty: number, expiry?: string) => void;
   onRecordCount: (item: Item, qty: number) => void;
   onRecordKhatam: (item: Item) => void;
   onRecordMissed: (item: Item) => void;
@@ -27,15 +29,17 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
   initialTab = 'sale',
   onClose,
   onRecordSale,
-  onRecordStockIn,
   onRecordCount,
   onRecordKhatam,
   onRecordMissed,
 }) => {
   const { lang, t } = useTranslation();
+  const [pricing, setPricing] = useState(() => priceDraft(item?.baseUnit ?? 'g', item ?? undefined));
+  const [failed, setFailed] = useState(false);
+  const saving = React.useRef(false);
   const [packs,setPacks]=useState("1");
   const [units,setUnits]=useState("");
-  React.useEffect(()=>{setExpiry("");setPacks("1");setUnits(item?.packSize?String(item.packSize):"");setActiveTab(initialTab);if(item)setCustomQty(item.defaultSaleQty)},[item?.id,initialTab]);
+  React.useEffect(()=>{if(item)setPricing(priceDraft(item.baseUnit,item));setExpiry("");setPacks("1");setUnits(item?.packSize?String(item.packSize):"");setActiveTab(initialTab);if(item)setCustomQty(item.defaultSaleQty)},[item?.id,initialTab]);
   const [expiry,setExpiry] = useState('');
   const [activeTab, setActiveTab] = useState<SheetTab>(initialTab);
   const [customQty, setCustomQty] = useState<number>(() => {
@@ -52,10 +56,19 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
     onClose();
   };
 
-  const handleStockInSelect = (qty: number) => {
-    triggerHaptic(15);
-    onRecordStockIn(item, qty, expiry);
-    onClose();
+  const handleStockInSelect = async (qty: number) => {
+    if (saving.current) return;
+    if (!parsePrice(pricing, item.baseUnit, item.mrpPaise)) return alert(t('rate.invalid'));
+    saving.current = true;
+    try {
+      await receiveStock(item, qty, expiry, pricing);
+      triggerHaptic(15);
+      onClose();
+    } catch {
+      setFailed(true);
+    } finally {
+      saving.current = false;
+    }
   };
 
   const handleCountSubmit = () => {
@@ -202,6 +215,8 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
             <div className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
               {t('action.addStock')}
             </div>
+            <SalePrice draft={pricing} change={setPricing} unit={item.baseUnit} mrp={item.mrpPaise} />
+            {failed && <p role="alert">{t('rate.failed')}</p>}
             <details className="p-3 rounded-xl bg-canvas">
               <summary>Receive boxes, sacks or strips</summary>
               <div className="grid grid-cols-2 gap-2 my-2">

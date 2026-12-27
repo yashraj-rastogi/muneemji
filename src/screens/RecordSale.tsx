@@ -1,8 +1,9 @@
+import { money } from '../domain/trade';
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Item, type Movement } from '../db/schema';
-import { trySale, voidMovement, recordStockIn, recordCount, recordKhatam, recordMissed } from '../db/ledger';
+import { trySale, voidMovement, recordCount, recordKhatam, recordMissed } from '../db/ledger';
 import { getStockState } from '../domain/stock';
 import { ItemSearchIndex, filterAndSearchItems } from '../domain/search';
 import { formatQty } from '../domain/units';
@@ -109,7 +110,7 @@ export const RecordSale: React.FC = () => {
 
     setUndoPayload({
       movementId: movement.id,
-      message: `${localizedName} −${formattedQty}`,
+      message: localizedName + " −" + formattedQty + (movement.salePaise === undefined ? "" : " · " + money(movement.salePaise)),
       durationMs: 8000,
     });
   };
@@ -205,9 +206,6 @@ export const RecordSale: React.FC = () => {
           initialTab="sale"
           onClose={() => setActiveSheetItem(null)}
           onRecordSale={(item, qty) => handleQuickSale(item, qty)}
-          onRecordStockIn={async (item, qty, expiry) => {
-            await recordStockIn(item.id, qty, 'chips', expiry ? {expiry} : undefined);
-          }}
           onRecordCount={async (item, qty) => {
             await recordCount(item.id, qty, 'chips');
           }}

@@ -145,7 +145,7 @@ export function post(input: Entry) {
         await db.movements.update(row.id, { note: 'book:' + e.id });
       }
       if (e.kind === 'bill')
-        await db.items.update(l.item, { sellPricePaise: l.price });
+        await db.items.update(l.item, { sellPricePaise: l.price, ...(item.sellPricePaise !== l.price ? { saleRate: undefined } : {}) });
       if (e.kind === 'delivery')
         await db.items.update(l.item, { costPricePaise: l.price });
     }

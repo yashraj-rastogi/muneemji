@@ -1,4 +1,12 @@
 {
+  "rate.heading": "One-tap pricing · ₹",
+  "rate.price": "Selling price",
+  "rate.quantity": "For quantity ({unit})",
+  "rate.tap": "Quantity per tap ({unit})",
+  "rate.preview": "One tap · {qty} = {price}",
+  "rate.optional": "Leave the price blank for stock-only sales.",
+  "rate.invalid": "Check the price, whole quantities and MRP.",
+  "rate.failed": "Stock was not saved. Reopen the item and try again.",
   "backup.verify": "Check a backup",
   "backup.verifyHint": "Check a JSON file on this device without changing your shop.",
   "backup.pass": "Password for encrypted backups only",

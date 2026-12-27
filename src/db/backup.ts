@@ -1,3 +1,4 @@
+import { parsePrice, priceDraft } from '../domain/saleRate';
 import { checkBook } from './checkBook';
 import { entrySchema } from '../domain/trade';
 import { z } from 'zod';
@@ -48,6 +49,7 @@ const shape = z.object({
       packSize: count.optional(),
       mrpPaise: count.optional(),
       sellPricePaise: count.optional(),
+      saleRate: z.object({ amount: count.positive().max(100000000), quantity: count.positive().max(100000000) }).optional(),
       costPricePaise: count.optional(),
     }),
   ),
@@ -121,6 +123,12 @@ export function validateBackup(input: unknown) {
     if (new Set(ids).size !== ids.length) throw new Error('Duplicate key');
   }
   const items = new Set(data.items.map((x) => x.id));
+  for (const item of data.items) {
+    if (!item.saleRate) continue;
+    const parsed = parsePrice(priceDraft(item.baseUnit, item), item.baseUnit, item.mrpPaise);
+    if (!parsed || parsed.sellPricePaise !== item.sellPricePaise)
+      throw Error('Invalid selling rate');
+  }
   checkBook(data);
   const ledger = new Map(data.movements.map((m) => [m.id, m]));
   for (const row of [...data.movements, ...data.barcodes]) {

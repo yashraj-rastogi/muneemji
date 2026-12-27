@@ -1,3 +1,5 @@
+import { SalePrice } from '../components/SalePrice';
+import { priceDraft, parsePrice } from '../domain/saleRate';
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { db, type Item, type BaseUnit, type Category } from '../db/schema';
@@ -20,7 +22,7 @@ export const AddProduct: React.FC = () => {
   const [category, setCategory] = useState<Category>('staples');
   const [emoji, setEmoji] = useState('📦');
   const [baseUnit, setBaseUnit] = useState<BaseUnit>('g');
-  const [defaultSaleQty, setDefaultSaleQty] = useState<number>(1000);
+  const [pricing, setPricing] = useState(() => priceDraft('g'));
   const [minQty, setMinQty] = useState<number>(5000);
   const [suggesting, setSuggesting] = useState(false);
   const [namesI18n, setNamesI18n] = useState<{ hi?: string; en?: string; hinglish?: string }>({});
@@ -28,12 +30,11 @@ export const AddProduct: React.FC = () => {
   const emojiList = ['🌾', '🍬', '🍚', '🧈', '🥫', '🟡', '🌶️', '🍿', '🍪', '☕', '🥛', '🧼', '🧺', '📓', '🖊️', '🔩', '🔧', '💡', '📦'];
 
   const handleUnitChange = (u: BaseUnit) => {
+    if (u !== baseUnit) setPricing(priceDraft(u));
     setBaseUnit(u);
     if (u === 'pcs') {
-      setDefaultSaleQty(1);
       setMinQty(10);
     } else if (u === 'g' || u === 'ml') {
-      setDefaultSaleQty(1000);
       setMinQty(5000);
     }
   };
@@ -62,6 +63,8 @@ export const AddProduct: React.FC = () => {
     if (!name.trim()) return;
 
     triggerHaptic(15);
+    const rate = parsePrice(pricing,baseUnit);
+    if (!rate) return alert(t("rate.invalid"));
     const chips =
       baseUnit === 'pcs'
         ? [1, 2, 5, 10, 12]
@@ -80,7 +83,7 @@ export const AddProduct: React.FC = () => {
       category,
       emoji,
       baseUnit,
-      defaultSaleQty,
+      ...rate,
       chips,
       minQty,
       createdAt: Date.now(),
@@ -235,21 +238,8 @@ export const AddProduct: React.FC = () => {
           </div>
         </div>
 
-        {/* Default Sale & Minimum Quantity */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="p-4 rounded-3xl bg-surface border border-line space-y-2">
-            <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider">
-              Default Tap ({baseUnit})
-            </label>
-            <input
-              type="number"
-              min="1"
-              value={defaultSaleQty}
-              onChange={(e) => setDefaultSaleQty(Number(e.target.value))}
-              className="w-full min-h-[46px] px-3 rounded-xl bg-canvas border border-line text-sm font-bold text-ink"
-            />
-          </div>
-
+        <SalePrice draft={pricing} change={setPricing} unit={baseUnit} />
+        <div>
           <div className="p-4 rounded-3xl bg-surface border border-line space-y-2">
             <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider">
               Min Stock ({baseUnit})

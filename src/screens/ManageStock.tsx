@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Item, type Movement } from '../db/schema';
-import { recordStockIn, recordCount, recordKhatam, recordMissed, trySale } from '../db/ledger';
+import { recordCount, recordKhatam, recordMissed, trySale } from '../db/ledger';
 import { getStockState } from '../domain/stock';
 import { isLow, isNotMoving } from '../domain/lists';
 import { ItemSearchIndex, filterAndSearchItems } from '../domain/search';
@@ -178,9 +178,6 @@ export const ManageStock: React.FC = () => {
           onClose={() => setActiveSheetItem(null)}
           onRecordSale={async (item, qty) => {
             await trySale(item.id, qty, 'chips');
-          }}
-          onRecordStockIn={async (item, qty, expiry) => {
-            await recordStockIn(item.id, qty, 'chips', expiry ? {expiry} : undefined);
           }}
           onRecordCount={async (item, qty) => {
             await recordCount(item.id, qty, 'chips');

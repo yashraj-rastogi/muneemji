@@ -27,7 +27,8 @@ export interface Item {
   packSize?: number;          // base units per distributor pack (for rounding)
   supplierId?: string;
   mrpPaise?: number;
-  sellPricePaise?: number;    // reserved
+  sellPricePaise?: number;    // per piece, kg or litre
+  saleRate?: import('../domain/saleRate').SaleRate;
   costPricePaise?: number;    // reserved
   createdAt: number;
   archived?: boolean;
