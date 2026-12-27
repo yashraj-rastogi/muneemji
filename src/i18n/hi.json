@@ -1,4 +1,11 @@
 {
+  "book.return": "सामान वापस लें",
+  "book.returned": "सारा सामान वापस लिया",
+  "book.allLeft": "सारा बचा सामान चुनें",
+  "book.remaining": "बाकी",
+  "book.checkReturn": "मात्रा जाँचें। ज़रूरत हो तो छोटी वापसी साथ में करें।",
+  "book.confirmReturn": "स्टॉक जोड़ें और वापसी दर्ज करें?",
+  "book.recordReturn": "वापसी दर्ज करें",
   "book.print": "प्रिंट करें / PDF में सहेजें",
   "book.original": "मूल बिल",
   "book.less": "छूट",

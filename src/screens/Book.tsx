@@ -1,3 +1,4 @@
+import { BillReturn } from '../components/BillReturn';
 import { PrintReceipt } from '../components/PrintReceipt';
 import { useState, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -221,23 +222,8 @@ export default function Book() {
       .filter(Boolean)
       .join('\n');
   function follow(e: Entry) {
-    if (e.kind === 'bill' && !history.some((h) => h.against === e.id))
-      return (
-        <button
-          className={light}
-          onClick={() => {
-            if (confirm('Return the entire bill and restore the items?'))
-              void save({
-                ...e,
-                id: generateId(),
-                against: e.id,
-                kind: 'refund',
-              });
-          }}
-        >
-          Return full bill
-        </button>
-      );
+    if (e.kind === 'bill')
+      return <BillReturn bill={e} history={history} save={save} />;
     if (e.kind !== 'order' && e.kind !== 'delivery') return null;
     const left = e.lines
       .map((l) => ({

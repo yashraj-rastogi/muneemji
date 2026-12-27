@@ -1,4 +1,11 @@
 {
+  "book.return": "Return items",
+  "book.returned": "Fully returned",
+  "book.allLeft": "Select all remaining items",
+  "book.remaining": "Remaining",
+  "book.checkReturn": "Check quantities. Combine small returns if needed.",
+  "book.confirmReturn": "Restore stock and record this return?",
+  "book.recordReturn": "Record return",
   "book.print": "Print / Save as PDF",
   "book.original": "Original bill",
   "book.less": "Discount",

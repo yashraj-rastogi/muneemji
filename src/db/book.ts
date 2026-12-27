@@ -1,3 +1,4 @@
+import { quoteRefund } from '../domain/refunds';
 import { db } from './schema';
 import { entrySchema, subtotal, type Entry } from '../domain/trade';
 import { recordSale, recordStockIn } from './ledger';
@@ -92,13 +93,14 @@ export function post(input: Entry) {
     if (e.kind === 'refund') {
       if (
         previous?.kind !== 'bill' ||
-        history.some((row) => row.against === previous.id) ||
-        previous.total !== e.total ||
         previous.party !== e.party ||
-        previous.mode !== e.mode ||
-        JSON.stringify(e.lines) !== JSON.stringify(previous.lines)
-      )
-        throw Error('Bill already returned or changed');
+        previous.phone !== e.phone ||
+        previous.mode !== e.mode
+      ) throw Error('Check original bill');
+      const quote = quoteRefund(previous, history, e.lines);
+      if (quote.total !== e.total || quote.discount !== e.discount ||
+          JSON.stringify(quote.lines) !== JSON.stringify(e.lines))
+        throw Error('Return changed. Review the remaining items.');
       if (e.mode === 'Credit' && balance(history, e.party) < e.total)
         throw Error('Credit already paid. Reconcile payment before return.');
     }

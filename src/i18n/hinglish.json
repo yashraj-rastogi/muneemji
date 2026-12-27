@@ -1,4 +1,11 @@
 {
+  "book.return": "Samaan wapas lein",
+  "book.returned": "Sab wapas aa gaya",
+  "book.allLeft": "Baaki sab chunein",
+  "book.remaining": "Baaki",
+  "book.checkReturn": "Quantity check karein. Chhoti returns saath mein karein.",
+  "book.confirmReturn": "Stock jod kar return save karein?",
+  "book.recordReturn": "Return save karein",
   "book.print": "Print / PDF save karein",
   "book.original": "Original bill",
   "book.less": "Chhoot",

@@ -17,10 +17,18 @@ A phone-first stock notebook for small retailers. Record a sale with one tap, un
 
 1. Open **Stock** and select an item. Enter cost, selling price and optional MRP per piece, kilogram or litre. Use grams, millilitres or pieces for counts and distributor pack sizes. A stock count of zero means sold out. Skipped counts stay unknown. If you previously finished setup with “Sab Kaafi Hai”, recount those products once because the old release stored assumed quantities as counts.
 2. Use **Sale** for quick stock deductions. Selling and cost prices are captured when available. For a multi-item transaction, use **Bills → Bill** instead. Adding the same purchase through both screens deducts stock twice. Confirm any external cash or UPI payment yourself.
-3. Choose **Credit** and a customer name to post to **Khata**. Use distinct names for different people. Record collections in Khata. **History** has downloadable receipts and full bill returns. A credit return that exceeds the current outstanding balance requires reconciliation first.
+3. Choose **Credit** and a customer name to post to **Khata**. Use distinct names for different people. Record collections in Khata. **History** has downloadable receipts and partial or full bill returns. A credit return that exceeds the current outstanding balance requires reconciliation first.
 4. Save a purchase order under **Orders**. Under **History**, receive all or part of it. Receiving adds inventory and supplier dues. Payments go in **Khata → Suppliers**. A WhatsApp reorder draft alone creates no stock movement or order record.
 5. **Today** shows recorded bills, collections and supplier payments. Download the closing report before midnight. History includes stock movements and bills. Priced quick sales contribute to recorded revenue without assuming a payment method. Earlier unpriced sales remain unpriced. Estimated gross profit uses costs at billing time and excludes overheads.
 6. Under **Reorder**, enter a purchase budget and tap **Prioritise**. The shortlist favours stockouts, missed requests and shorter cover. It skips missing costs and short-dated stock. Review the selection before sharing. **Ask about your shop** uses local keyword matching. The festival view compares two completed weeks before a date you supply.
+
+## Receipts and returns
+
+Open **Bills → History** and choose a bill or refund. **Print / Save as PDF** sends only that receipt to the browser print dialog. Choose a printer or Save as PDF where available. The layout fits a 72 mm content area. Check the preview and disable browser headers and footers if needed.
+
+Under **Return items**, enter quantities in the displayed units or select all remaining items. Review the amount before confirming. The app adds the items back to stock and records a refund using the original payment mode. Settle cash or UPI separately. For credit, the refund reduces the customer's outstanding balance. The original bill stays in History.
+
+The app allocates discounts across returns and carries rounding differences forward. Combine very small quantities if a return or the remaining balance would round to zero. Keep the latest app version on devices restoring split returns.
 
 ## Data and recovery
 

@@ -8,6 +8,7 @@ export const lineSchema = z.object({
   qty: amount.positive(),
   price: amount.positive(),
   cost: amount.optional(),
+  prior: amount.positive().optional(), // previously refunded base units
 });
 export const entrySchema = z.object({
   id: key,
@@ -28,7 +29,7 @@ export const entrySchema = z.object({
   discount: amount,
   lines: z.array(lineSchema).max(200),
   against: key.optional(),
-});
+}).refine(e => e.kind === 'refund' || !e.lines.some(l => l.prior));
 export type Entry = z.infer<typeof entrySchema>;
 export type Line = z.infer<typeof lineSchema>;
 export const money = (paise: number) => '₹' + (paise / 100).toFixed(2);
@@ -38,9 +39,11 @@ export function paise(s: string) {
     : NaN;
 }
 export function value(line: Line, price = line.price) {
-  const amount = price * line.qty;
+  const prior = line.prior ?? 0;
+  const amount = price * (line.qty + prior);
   if (!Number.isSafeInteger(amount)) return NaN;
-  return Math.round(amount / (line.unit === 'pcs' ? 1 : 1000));
+  const scale = line.unit === 'pcs' ? 1 : 1000;
+  return Math.round(amount / scale) - Math.round(price * prior / scale);
 }
 export function subtotal(lines: Line[]) {
   return lines.reduce((total, l) => total + value(l), 0);
