@@ -56,7 +56,7 @@ Open [the local preview](http://localhost:4173). Use the production preview for 
 
 ## Test evidence
 
-The [browser check](scripts/shop_smoke.py) exercises offline sale, undo, photo recovery and restore in a second browser profile. A [synthetic benchmark](scripts/inventory.test.ts) groups 100,000 movements across 2,000 products. See [measurements and limitations](docs/ENGINEERING.md).
+The [browser checks](scripts/) cover offline sales and reversals, photo recovery, encrypted restore, Hindi reports, camera fallback with a synthetic barcode and service worker updates during price edits. Run them after building with Vite preview on localhost port 4173 and CHROME_BIN pointing to Chrome. The update test serves two versions locally without changing the build. A [synthetic benchmark](scripts/inventory.test.ts) groups 100,000 movements across 2,000 products. See [measurements and limitations](docs/ENGINEERING.md).
 
 Originally built for GDG on Campus SRMCEM × MLH Hackfest, Track 1, The Kirana Problem.
 
