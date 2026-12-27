@@ -34,6 +34,7 @@ export const ProductDetails: React.FC = () => {
 
   const suppliers = useLiveQuery(() => db.suppliers.toArray()) || [];
   const [currentQty, setCurrentQty] = useState<number>(0);
+  const [loadedId, setLoadedId] = useState<string>();
   const [rateDraft, setRateDraft] = useState(() => priceDraft("g"));
   const [prices,changePrices]=useState(['','','']);
   const [minQty, setMinQty] = useState<number>(1000);
@@ -44,18 +45,20 @@ export const ProductDetails: React.FC = () => {
   const [isSaved, setIsSaved] = useState(false);
 
   useEffect(() => {
-    if (stockState?.qty !== null && stockState?.qty !== undefined) {
-      setCurrentQty(stockState.qty);
-    } else if (item) {
-      setCurrentQty(0);
-    }
-    if (item) {
+    setCurrentQty(stockState.qty ?? 0);
+  }, [stockState.qty, id]);
+
+  useEffect(() => {
+    if (item && item.id !== loadedId) {
+      setLoadedId(item.id);
       setMinQty(item.minQty);
       setRateDraft(priceDraft(item.baseUnit,item));
       changePrices([item.costPricePaise,item.mrpPaise].map(p=>p===undefined?'':String(p/100)).concat(item.packSize?String(item.packSize):''));
       setSupplierId(item.supplierId);
     }
-  }, [item, stockState?.qty]);
+  }, [item, loadedId]);
+
+  if (item && (loadedId !== item.id || item.id !== id)) return null;
 
   if (!item) {
     return (
