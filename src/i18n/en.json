@@ -1,4 +1,11 @@
 {
+  "backup.verify": "Check a backup",
+  "backup.verifyHint": "Check a JSON file on this device without changing your shop.",
+  "backup.pass": "Password for encrypted backups only",
+  "backup.verified": "File passed the checks. No records changed.",
+  "backup.badFile": "Check the file and password. No records changed.",
+  "backup.entries": "{n} book entries",
+  "backup.checking": "Checking file…",
   "book.return": "Return items",
   "book.returned": "Fully returned",
   "book.allLeft": "Select all remaining items",

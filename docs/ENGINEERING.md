@@ -58,3 +58,11 @@ The test uses fictional stock and a mocked photo response. Before a field trial,
 - A failed invoice line rolls back the entire import.
 - A CSV count sheet accepts rows from an exported shop, rejects ambiguous names and ignores blank quantities. Verify every filled row. A newer movement after preview invalidates the count.
 - Restore refuses an occupied destination. Pending images, service worker caches and browser permissions are outside the JSON backup.
+
+## Phase 7F backup checks
+
+The in-shop file check and Welcome restore share the same parser. Only Welcome offers a restore action. Validation happens before the restore transaction and also runs when creating a snapshot. Inventory-only files retain version 1.
+
+For version 2, each bill, return and delivery line needs one matching stock movement with the expected direction and quantity. A linked movement cannot be voided independently. Refunds must point to the original bill, respect its prices and quantities, and reconcile the cumulative discount. Split returns are checked by their prior quantities because export order is not chronological.
+
+Passing the check does not establish freshness, authenticity of plain JSON, actual payment settlement or available space on a second device. A rejected file leaves local data untouched. Keep the original file and try another export before clearing any device.

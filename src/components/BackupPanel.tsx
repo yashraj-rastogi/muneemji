@@ -10,6 +10,9 @@ export function BackupPanel({ welcome = false }: { welcome?: boolean }) {
   const [last, exported] = useState(() =>
     Number(localStorage.getItem('mj.lastExport')),
   );
+  const [checking, setChecking] = useState(false);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [readPass, setReadPass] = useState('');
   const [counts, setCounts] = useState<CountRow[]>([]);
   const [preview, setPreview] = useState<Backup>();
   const [message, setMessage] = useState('');
@@ -153,14 +156,37 @@ export function BackupPanel({ welcome = false }: { welcome?: boolean }) {
           )}
         </details>
       )}
-      {welcome && (
+      {!welcome && (
+        <button
+          type="button"
+          className="min-h-14 font-bold text-brand-dark"
+          aria-expanded={verifyOpen}
+          disabled={checking}
+          onClick={() => {
+            setVerifyOpen(!verifyOpen);
+            setReadPass('');
+            setPreview(undefined);
+            setMessage('');
+          }}
+        >
+          {t('backup.verify')}
+        </button>
+      )}
+      {(welcome || verifyOpen) && (
         <>
+          {!welcome && <p>{t('backup.verifyHint')}</p>}
           <input
             className="w-full p-3 rounded-xl border border-line"
             type="password"
-            placeholder="Password for encrypted backups only"
-            value={pass}
-            onChange={(e) => password(e.target.value)}
+            placeholder={t('backup.pass')}
+            aria-label={t('backup.pass')}
+            disabled={checking}
+            value={readPass}
+            onChange={(e) => {
+              setReadPass(e.target.value);
+              setPreview(undefined);
+              setMessage('');
+            }}
             autoComplete="off"
           />
           <input
@@ -168,12 +194,14 @@ export function BackupPanel({ welcome = false }: { welcome?: boolean }) {
             className="w-full min-h-14 pt-3"
             type="file"
             accept=".json"
+            disabled={checking}
             onChange={async (e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
               setPreview(undefined);
               setMessage('');
               if (!f) return;
+              setChecking(true);
               try {
                 const { validateBackup } = await import('../db/backup');
                 const raw = JSON.parse(await f.text());
@@ -183,21 +211,25 @@ export function BackupPanel({ welcome = false }: { welcome?: boolean }) {
                     locked
                       ? await (
                           await import('../services/vault')
-                        ).unseal(raw, pass)
+                        ).unseal(raw, readPass)
                       : raw,
                   ),
                 );
-                password('');
+                setReadPass('');
               } catch {
-                setMessage(t('backup.error'));
+                setMessage(t('backup.badFile'));
+              } finally {
+                setChecking(false);
               }
             }}
           />
+          {checking && <p role="status">{t('backup.checking')}</p>}
           {preview && (
-            <div>
+            <div role="status">
+              {!welcome && <p className="font-bold">{t('backup.verified')}</p>}
               <p>
                 {new Date(preview.created).toLocaleString()} ·{' '}
-                {preview.book.length} book entries
+                {t('backup.entries', { n: preview.book.length })}
               </p>
               <p>
                 {t('backup.preview', {
@@ -205,20 +237,22 @@ export function BackupPanel({ welcome = false }: { welcome?: boolean }) {
                   moves: preview.movements.length,
                 })}
               </p>
-              <button
-                className="min-h-14 text-brand-dark font-bold"
-                onClick={async () => {
-                  try {
-                    const { restore } = await import('../db/backup');
-                    await restore(preview);
-                    location.replace('/');
-                  } catch {
-                    setMessage(t('backup.error'));
-                  }
-                }}
-              >
-                {t('backup.restore')}
-              </button>
+              {welcome && (
+                <button
+                  className="min-h-14 text-brand-dark font-bold"
+                  onClick={async () => {
+                    try {
+                      const { restore } = await import('../db/backup');
+                      await restore(preview);
+                      location.replace('/');
+                    } catch {
+                      setMessage(t('backup.error'));
+                    }
+                  }}
+                >
+                  {t('backup.restore')}
+                </button>
+              )}
             </div>
           )}
         </>
