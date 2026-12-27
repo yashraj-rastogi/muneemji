@@ -5,6 +5,7 @@ import React from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { router } from './router';
 import { I18nProvider } from '../i18n';
+import { Analytics } from '@vercel/analytics/react';
 
 export const App: React.FC = () => {
   React.useEffect(() => {
@@ -24,6 +25,7 @@ export const App: React.FC = () => {
       <React.Suspense fallback={<progress aria-label="MuneemJi" className="w-full accent-brand" />}>
         <RouterProvider router={router} />
       </React.Suspense>
+      <Analytics />
     </I18nProvider>
   );
 };
