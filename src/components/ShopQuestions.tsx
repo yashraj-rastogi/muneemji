@@ -1,3 +1,4 @@
+import {quickTotals} from '../domain/activity';
 import { season } from '../domain/season';
 import { formatQty } from '../domain/units';
 import { useState } from 'react';
@@ -37,11 +38,12 @@ export function ShopQuestions({
           ['bill', 'refund'].includes(e.kind) &&
           (!/today|aaj|आज/.test(q) || e.at >= day),
       );
-      const net = bills.reduce(
+      const quick=quickTotals(active,/today|aaj|आज/.test(q)?day:start.getTime());
+      const net = quick.revenue+bills.reduce(
         (n, e) => n + (e.kind === 'refund' ? -1 : 1) * e.total,
         0,
       );
-      const costs = bills.reduce(
+      const costs = quick.cost+bills.reduce(
         (n, e) =>
           n +
           (e.kind === 'refund' ? -1 : 1) *
@@ -53,13 +55,13 @@ export function ShopQuestions({
       );
       return (
         (/today|aaj|आज/.test(q) ? 'Today' : 'This month') +
-        ' · Net bills ' +
+        ' · Recorded revenue ' +
         money(net) +
         ' · ' +
         (Number.isFinite(costs)
           ? 'Estimated gross profit ' + money(net - costs)
           : 'Missing historical costs') +
-        '. Excludes quick sales.'
+        '. Excludes unpriced sales.'
       );
     }
     if (/mangwa|खरीद|मंगा|budget|order/.test(q)) {

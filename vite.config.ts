@@ -207,7 +207,7 @@ export default defineConfig({
     tailwindcss(),
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.ico', 'icon.svg'],
       manifest: {
         name: 'MuneemJi — Dukaan Saathi',

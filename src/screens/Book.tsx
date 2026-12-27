@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AppShell } from '../components/AppShell';
 import { db } from '../db/schema';
+import { timeline, quickTotals } from '../domain/activity';
 import { post, balance } from '../db/book';
 import {
   money,
@@ -126,35 +127,71 @@ export default function Book() {
     total,
     lines,
   };
+  const [filter, setFilter] = useState('');
+  const [date, setDate] = useState('');
+  const [term, setTerm] = useState('');
+  const [limit, more] = useState(50);
+  const moves = useLiveQuery(() => db.movements.toArray()) ?? [];
+  const allItems = useLiveQuery(() => db.items.toArray()) ?? [];
+  const quick = quickTotals(moves, new Date().setHours(0, 0, 0, 0));
+  const events =
+    tab === 'History' ? timeline(history, moves, allItems, lang) : [];
+  const shown = events.filter((e) =>
+    view
+      ? e.id === view
+      : (!filter || e.kind === filter) &&
+        (!date ||
+          new Date(e.at).toDateString() ===
+            new Date(date + 'T00:00:00').toDateString()) &&
+        e.search.toLowerCase().includes(term.trim().toLowerCase()),
+  );
   const today = history.filter((e) => e.at >= new Date().setHours(0, 0, 0, 0));
   const sum = (kind: Entry['kind'], m?: Entry['mode']) =>
     today
       .filter((e) => e.kind === kind && (!m || e.mode === m))
       .reduce((n, e) => n + e.total, 0);
   const sales = today.filter((e) => e.kind === 'bill' || e.kind === 'refund');
-  const profit = sales.every((e) => e.lines.every((l) => l.cost !== undefined))
-    ? money(
-        sales.reduce(
-          (s, e) =>
-            s +
-            (e.kind === 'refund' ? -1 : 1) *
-              (e.total - e.lines.reduce((n, l) => n + value(l, l.cost), 0)),
-          0,
-        ),
-      )
-    : label('book.missing');
+  const profit =
+    Number.isFinite(quick.cost) &&
+    sales.every((e) => e.lines.every((l) => l.cost !== undefined))
+      ? money(
+          sales.reduce(
+            (s, e) =>
+              s +
+              (e.kind === 'refund' ? -1 : 1) *
+                (e.total - e.lines.reduce((n, l) => n + value(l, l.cost), 0)),
+            quick.revenue - quick.cost,
+          ),
+        )
+      : label('book.missing');
   const report = [
     store,
     new Date().toLocaleDateString('en-IN'),
     label('book.net') + ' ' + money(sum('bill') - sum('refund')),
     ...modes.map(
-      (m) => label('book.'+m) + ' ' + label('book.sales') + ' ' + money(sum('bill', m) - sum('refund', m)),
+      (m) =>
+        label('book.' + m) +
+        ' ' +
+        label('book.sales') +
+        ' ' +
+        money(sum('bill', m) - sum('refund', m)),
     ),
     label('book.collected') + ' ' + money(sum('collection')),
-    label('book.received') + ' ' + money(sum('delivery') - sum('purchaseReturn')),
+    label('book.received') +
+      ' ' +
+      money(sum('delivery') - sum('purchaseReturn')),
     label('book.paid') + ' ' + money(sum('payment')),
     label('book.profit') + ' ' + profit,
-    label('book.excludes'),
+    label('activity.quick') +
+      ' · ' +
+      money(quick.revenue) +
+      ' (' +
+      quick.priced +
+      ')',
+    label('activity.unpriced') + ' · ' + quick.unpriced,
+    label('activity.total') +
+      ' · ' +
+      money(sum('bill') - sum('refund') + quick.revenue),
   ].join('\n');
   const receipt = (e: Entry) =>
     [
@@ -620,10 +657,63 @@ export default function Book() {
                 Show all entries
               </button>
             )}
-            {!history.length && <p>No entries yet.</p>}
-            {history
-              .filter((e) => !view || e.id === view)
-              .map((e) => (
+            {!view && (
+              <div className={box}>
+                <input
+                  className={field}
+                  placeholder={label('book.search')}
+                  type="search"
+                  value={term}
+                  onChange={(e) => setTerm(e.target.value)}
+                />
+                <select
+                  aria-label="Transaction type"
+                  className={field}
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                >
+                  <option value="">{label('activity.all')}</option>
+                  {Array.from(new Set(events.map((e) => e.kind))).map((k) => (
+                    <option key={k} value={k}>
+                      {label('activity.' + k)}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  className={field}
+                  type="date"
+                  aria-label="Transaction date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
+            )}
+            {!shown.length && <p>No entries yet.</p>}
+            {shown.slice(0, limit).map((row) => {
+              if ('movement' in row) {
+                const m = row.movement;
+                return (
+                  <section className={box} key={row.id}>
+                    <p className="text-xs">
+                      {label('activity.' + row.kind)} ·{' '}
+                      {new Date(m.at).toLocaleString('en-IN')}
+                    </p>
+                    <strong className={row.reversed ? 'line-through' : ''}>
+                      {row.name} · {m.qty} {row.unit}
+                    </strong>
+                    {row.reversed && <p>{label('activity.VOID')}</p>}
+                    {m.type === 'SALE' && (
+                      <p>
+                        {m.salePaise === undefined
+                          ? label('activity.unpriced')
+                          : money(m.salePaise)}
+                      </p>
+                    )}
+                  </section>
+                );
+              }
+              const e = row.entry;
+              return (
                 <section key={e.id} className={box}>
                   <pre className="font-sans whitespace-pre-wrap break-words">
                     {receipt(e)}
@@ -642,7 +732,13 @@ export default function Book() {
                   </button>
                   {follow(e)}
                 </section>
-              ))}
+              );
+            })}
+            {shown.length > limit && (
+              <button className={light} onClick={() => more(limit + 50)}>
+                {label('activity.more')}
+              </button>
+            )}
           </>
         )}
       </div>

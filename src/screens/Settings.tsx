@@ -109,17 +109,17 @@ export const Settings: React.FC = () => {
 
   const handleRequestNotification = async () => {
     triggerHaptic(15);
-    const granted = await requestNotificationPermission();
-    setNotifPermission(granted ? 'granted' : 'denied');
+    await requestNotificationPermission();
+    setNotifPermission(getNotificationPermission());
   };
 
   const handleTestNotification = async () => {
     triggerHaptic(15);
-    const success = await sendTestNotification(lang);
+    const success = await sendTestNotification(lang).catch(()=>false);
     if (success) {
-      setTestStatus(t('settings.notificationsActive'));
+      setTestStatus(t('activity.sent'));
     } else {
-      setTestStatus(t('settings.notificationsBlocked'));
+      setTestStatus(t('activity.failed'));
     }
     setNotifPermission(getNotificationPermission());
     setTimeout(() => setTestStatus(''), 4000);
@@ -281,7 +281,8 @@ export const Settings: React.FC = () => {
           </div>
 
           <p className="text-xs text-ink-muted leading-relaxed">
-            {t('settings.notificationsDesc')}
+            {t('settings.notificationsDesc')} {t('activity.local')}
+            {notifPermission==='denied'&&t('activity.permission')}
           </p>
 
           <div className="pt-1">
@@ -289,10 +290,11 @@ export const Settings: React.FC = () => {
               <button
                 type="button"
                 onClick={handleRequestNotification}
+                disabled={!isNotifSupported||notifPermission==="denied"}
                 className="w-full min-h-[46px] px-3 py-2.5 rounded-xl bg-brand text-white font-bold text-xs flex items-center justify-center gap-2 active:scale-95 shadow-xs"
               >
                 <Bell className="w-4 h-4" />
-                <span>{t('settings.enableNotifications')}</span>
+                <span>{!isNotifSupported ? t("activity.local") : t("settings.enableNotifications")}</span>
               </button>
             ) : (
               <button
@@ -423,7 +425,7 @@ export const Settings: React.FC = () => {
           </div>
 
           <p className="text-xs text-ink-muted leading-relaxed">
-            MuneemJi is a phone-first, offline-first companion replacing the shopkeeper's notebook. Built for the GDG on Campus SRMCEM × MLH Hackfest (Track 1: The Kirana Problem & Best Use of Gemma 4).
+            MuneemJi 0.2.0 is a phone-first, offline-first companion replacing the shopkeeper's notebook. Built for the GDG on Campus SRMCEM × MLH Hackfest (Track 1: The Kirana Problem & Best Use of Gemma 4).
           </p>
 
           <div className="pt-2 border-t border-line/60">

@@ -51,3 +51,18 @@ describe('PWA Notifications Service', () => {
     await expect(notifyLowOrOutOfStock(mockItem, 0, 'hi')).resolves.not.toThrow();
   });
 });
+
+it('reports a failed device delivery instead of reporting a false success',async()=>{
+ const {showStockNotification}=await import('./notifications');
+ const repo=await import('../db/repos');
+ vi.spyOn(repo,'getSetting').mockResolvedValue(true);
+ const send=vi.fn().mockRejectedValueOnce(new Error('blocked')).mockResolvedValueOnce(undefined);
+ const blocked=class {static permission='granted'; constructor(){throw Error('unsupported')}};
+ vi.stubGlobal('window',{Notification:blocked});
+ vi.stubGlobal('Notification',blocked);
+ vi.stubGlobal('navigator',{serviceWorker:{getRegistration:async()=>({showNotification:send})}});
+ try{
+   expect(await showStockNotification('Test','Test')).toBe(false);
+   expect(await showStockNotification('Test','Test')).toBe(true);
+ }finally{vi.unstubAllGlobals();vi.restoreAllMocks()}
+});

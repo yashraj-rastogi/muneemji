@@ -98,13 +98,13 @@ export async function showStockNotification(
   title: string,
   body: string,
   tag: string = 'muneemji-alert'
-): Promise<void> {
+): Promise<boolean> {
   if (!isNotificationSupported() || Notification.permission !== 'granted') {
-    return;
+    return false;
   }
 
   const enabled = await getSetting<boolean>('notificationsEnabled', true);
-  if (!enabled) return;
+  if (!enabled && tag!=='muneemji-test') return false;
 
   const options: any = {
     body,
@@ -118,10 +118,10 @@ export async function showStockNotification(
   // Try service worker registration first (optimal for mobile Android PWA)
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
     try {
-      const reg = await navigator.serviceWorker.ready;
+      const reg = await navigator.serviceWorker.getRegistration();
       if (reg && reg.showNotification) {
         await reg.showNotification(title, options);
-        return;
+        return true;
       }
     } catch {
       // Fall through to standard Notification
@@ -131,8 +131,9 @@ export async function showStockNotification(
   // Fallback to standard window Notification
   try {
     new Notification(title, options);
+    return true;
   } catch {
-    // Ignore notification instantiation errors
+    return false;
   }
 }
 
@@ -213,6 +214,6 @@ export async function sendTestNotification(lang: Lang = 'hi'): Promise<boolean> 
     body = 'You will receive instant alerts when items run low or go out of stock.';
   }
 
-  await showStockNotification(title, body, 'muneemji-test');
-  return true;
+  await setSetting('notificationsEnabled',true);
+  return showStockNotification(title, body, 'muneemji-test');
 }

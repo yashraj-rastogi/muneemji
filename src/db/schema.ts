@@ -42,6 +42,9 @@ export interface Movement {
   qty: number;                // base units (0 for KHATAM and VOID)
   at: number;                 // epoch ms
   source: MovementSource;
+  salePaise?: number;
+  costPaise?: number;
+  productName?: string;
   refId?: string;             // VOID: id of the voided movement
   batch?: { expiry?: string; lot?: string };  // reserved ('YYYY-MM')
   note?: string;
@@ -96,6 +99,7 @@ export class MuneemJiDB extends Dexie {
   suppliers!: Table<Supplier, string>;
   barcodes!: Table<BarcodeMap, string>;
   photoQueue!: Table<PhotoJob, string>;
+  alerts!: Table<import("../services/alerts").StockAlert,string>;
   book!: Table<import('../domain/trade').Entry, string>;
   settings!: Table<Setting, string>;
 
@@ -113,6 +117,7 @@ export class MuneemJiDB extends Dexie {
       movements: 'id, shopId, itemId, [itemId+at], at, type, source, refId',
     });
     this.version(3).stores({ book:'id, at, kind, party, against' });
+    this.version(4).stores({alerts:'id,itemId,at'});
   }
 }
 

@@ -1,3 +1,4 @@
+import {AlertCenter} from "../components/AlertCenter";
 import {ShopQuestions} from "../components/ShopQuestions";
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -167,6 +168,7 @@ export const Home: React.FC = () => {
           </div>
         )}
 
+        <AlertCenter/>
         <ShopQuestions items={items} active={active}/>
         {expiring.map(item=><button className="w-full text-left min-h-14 rounded-xl bg-yellow px-3 font-bold" key={item.id}
           onClick={()=>navigate('/stock/'+item.id)}>{t('home.expiry')} · {item.names[lang]}</button>)}

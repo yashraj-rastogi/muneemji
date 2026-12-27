@@ -75,6 +75,9 @@ const shape = z.object({
         'seed',
         'system',
       ]),
+      productName:text.optional(),
+      salePaise:count.optional(),
+      costPaise:count.optional(),
       refId: id.optional(),
       note: text.optional(),
       batch: z

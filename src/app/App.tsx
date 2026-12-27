@@ -1,3 +1,5 @@
+import {AppUpdate} from "../components/AppUpdate";
+import {StockWatcher} from "../components/AlertCenter";
 import { drain } from '../services/photoQueue';
 import React from 'react';
 import { RouterProvider } from 'react-router-dom';
@@ -17,6 +19,8 @@ export const App: React.FC = () => {
   }, []);
   return (
     <I18nProvider>
+      {import.meta.env.PROD&&<AppUpdate/>}
+      <StockWatcher/>
       <React.Suspense fallback={<progress aria-label="MuneemJi" className="w-full accent-brand" />}>
         <RouterProvider router={router} />
       </React.Suspense>

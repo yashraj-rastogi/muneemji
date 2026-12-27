@@ -27,7 +27,15 @@ export async function recordSale(
     source,
   };
 
-  return db.transaction('rw',db.movements,async()=>{
+  return db.transaction('rw',db.items,db.movements,async()=>{
+    const product=await db.items.get(itemId);
+    if(product){
+      movement.productName=product.names.en;
+      const divisor=product.baseUnit==='pcs'?1:1000;
+      const amount=(price?:number)=>price!==undefined&&Number.isSafeInteger(price*qty)?Math.round(price*qty/divisor):undefined;
+      const sale=amount(product.sellPricePaise);if(sale!==undefined)movement.salePaise=sale;
+      const cost=amount(product.costPricePaise);if(cost!==undefined)movement.costPaise=cost;
+    }
     const history=await db.movements.where('itemId').equals(itemId).toArray();
     const state=getStockState(history);
     if (state.qty!==null && state.qty<qty) throw new Error('INSUFFICIENT');
