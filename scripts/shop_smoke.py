@@ -122,6 +122,10 @@ with sync_playwright() as pw:
     original = rows()
     with open(backup) as file:
         assert json.load(file)["movements"] == original
+    p.get_by_text("Check a backup", exact=True).click()
+    p.locator('input[accept=".json"]').set_input_files(backup)
+    p.get_by_text("File passed the checks").wait_for()
+    assert rows() == original
     c = b.new_context(viewport={"width": 360, "height": 800})
     p = c.new_page()
     p.set_default_timeout(12000)

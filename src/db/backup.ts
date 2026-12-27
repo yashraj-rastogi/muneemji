@@ -1,3 +1,4 @@
+import { checkBook } from './checkBook';
 import { entrySchema } from '../domain/trade';
 import { z } from 'zod';
 import { db, inDemo } from './schema';
@@ -75,9 +76,9 @@ const shape = z.object({
         'seed',
         'system',
       ]),
-      productName:text.optional(),
-      salePaise:count.optional(),
-      costPaise:count.optional(),
+      productName: text.optional(),
+      salePaise: count.optional(),
+      costPaise: count.optional(),
       refId: id.optional(),
       note: text.optional(),
       batch: z
@@ -120,23 +121,20 @@ export function validateBackup(input: unknown) {
     if (new Set(ids).size !== ids.length) throw new Error('Duplicate key');
   }
   const items = new Set(data.items.map((x) => x.id));
-  const docs = new Set(data.book.map((e) => e.id));
-  for (const e of data.book)
-    if (
-      e.lines.some((l) => !items.has(l.item)) ||
-      (e.against && !docs.has(e.against))
-    )
-      throw Error('Broken book reference');
+  checkBook(data);
   const ledger = new Map(data.movements.map((m) => [m.id, m]));
   for (const row of [...data.movements, ...data.barcodes]) {
     if (!items.has(row.itemId)) throw new Error('Missing product');
   }
   for (const m of data.movements) {
-    if (m.note?.startsWith('book:') && !docs.has(m.note.slice(5)))
-      throw Error('Missing book record');
     if (m.type === 'VOID') {
       const target = ledger.get(m.refId ?? '');
-      if (!target || target.type === 'VOID' || target.itemId !== m.itemId)
+      if (
+        !target ||
+        target.note?.startsWith('book:') ||
+        target.type === 'VOID' ||
+        target.itemId !== m.itemId
+      )
         throw new Error('Invalid reversal');
     }
     if (

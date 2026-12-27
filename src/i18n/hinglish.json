@@ -1,4 +1,11 @@
 {
+  "backup.verify": "Backup check karein",
+  "backup.verifyHint": "Dukaan ka data badle bina is device par JSON file check karein.",
+  "backup.pass": "Sirf encrypted backup ka password",
+  "backup.verified": "File check ho gayi. Koi record nahi badla.",
+  "backup.badFile": "File aur password check karein. Koi record nahi badla.",
+  "backup.entries": "Khate mein {n} entries",
+  "backup.checking": "File check ho rahi hai…",
   "book.return": "Samaan wapas lein",
   "book.returned": "Sab wapas aa gaya",
   "book.allLeft": "Baaki sab chunein",
