@@ -28,6 +28,16 @@ with sync_playwright() as pw:
     click("Credit")
     page.locator("button").filter(has_text="Save bill").click()
     see("₹23.00")
+    page.evaluate("window.print = () => { window.printRequested = true }")
+    click("Print / Save as PDF")
+    assert page.evaluate("window.printRequested")
+    page.emulate_media(media="print")
+    assert "Asha" in page.locator("#shop-receipt").inner_text()
+    assert "₹23.00" in page.locator("#shop-receipt").inner_text()
+    assert not page.locator("#root").is_visible()
+    assert page.pdf().startswith(b"%PDF")
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    page.emulate_media(media="screen")
     click("Khata")
     see("Asha · ₹23.00")
     page.get_by_placeholder("Amount ₹").fill("10")
@@ -45,7 +55,23 @@ with sync_playwright() as pw:
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert not errors, errors
     print("Mobile bill, payment, balance after reload and report passed")
+    page.add_init_script("""
+        let attempts = 0;
+        navigator.storage.persisted = async () => false;
+        navigator.storage.estimate = async () => { throw Error("unavailable") };
+        navigator.storage.persist = async () => {
+            if (++attempts === 1) throw Error("blocked");
+            return attempts === 3;
+        };
+    """)
     page.goto("http://localhost:4173/more")
+    for message in ["Could not verify storage protection", "The browser declined protection",
+                    "Protection against automatic cleanup is on"]:
+        click("Request storage protection")
+        see(message)
+    click("Hinglish")
+    see("Device ka storage")
+    click("English")
     click("Password-protected backup")
     page.locator('input[type=password]').fill("example test password")
     with page.expect_download() as export:
@@ -74,6 +100,7 @@ with sync_playwright() as pw:
     page.goto("http://localhost:4173/more")
     page.get_by_text("Larger text",exact=True).click()
     click("हिन्दी")
+    see("डिवाइस का स्टोरेज")
     page.wait_for_timeout(500)
     page.goto("http://localhost:4173/book")
     see("नया बिल")
@@ -84,3 +111,12 @@ with sync_playwright() as pw:
     click("आज")
     see("उधार वसूली ₹10.00")
     see("आज का हिसाब डाउनलोड करें")
+    click("इतिहास")
+    click("सामान वापस लें")
+    page.locator("details[open] input").first.fill("100")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.get_by_role("button", name="वापसी दर्ज करें ₹4.60").click()
+    see("REFUND ·")
+    click("खाता")
+    see("Asha · ₹8.40")
+    print("Hindi partial return reduced credit after restore")

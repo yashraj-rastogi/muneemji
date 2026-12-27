@@ -37,6 +37,9 @@ with sync_playwright() as pw:
     receive("2 kg")
     see("7 kg")
     go('sale')
+    p.evaluate('navigator.serviceWorker.ready.then(() => true)')
+    p.wait_for_function('!!navigator.serviceWorker.controller')
+    p.context.set_offline(True)
     sell=p.locator('[aria-label^="Sell Sugar"]').first
     for amount in [6,5,4]:
         sell.click()
@@ -51,6 +54,9 @@ with sync_playwright() as pw:
     p.get_by_label("Transaction type").select_option("quick")
     see("₹46.00")
     assert p.get_by_text("₹46.00",exact=True).count()==3
+    click('Today')
+    see('Recorded revenue · ₹138.00')
+    p.reload()
     click('Today')
     see('Recorded revenue · ₹138.00')
     see('Estimated gross profit ₹24.00')

@@ -50,7 +50,7 @@ python -m playwright install chromium
 python scripts/shop_smoke.py
 ```
 
-The test uses fictional stock and a mocked photo response. Before a field trial, test a real Android camera, an actual provider response on a synthetic invoice, and restore on a second physical device. Backups contain private shop information in plain JSON. Browser storage can be cleared. Keep a separate backup.
+The test uses fictional stock and a mocked photo response. Before a field trial, test a real Android camera, an actual provider response on a synthetic invoice, and restore on a second physical device. Plain JSON exports contain private shop information. Use a password-protected export for a private copy. Browser storage can be cleared. Keep a separate backup.
 
 ## Review checklist
 
