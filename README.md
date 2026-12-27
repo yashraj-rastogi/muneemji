@@ -26,6 +26,8 @@ A phone-first stock notebook for small retailers. Record a sale with one tap, un
 
 Shop records belong to this browser profile. There is no account, cloud replication or shared shop. Export regularly from **More → Password-protected backup**. Keep the file and password separately. Passwords cannot be recovered. Encryption covers the exported file only. Plain JSON, CSV and receipt files are readable. CSV does not restore the shop book. Restore a full backup from Welcome into an empty profile. Verify the balances before removing the original. Clearing site data removes local records and pending photos.
 
+Under **More → Device storage**, request protection against automatic cleanup if your browser supports it. Review any listed photos before switching devices. Photos are excluded from both encrypted and plain backups.
+
 When a shop contains financial entries the backup uses version 2. Older inventory-only exports are still accepted. Automatic stock rotation assumes the earliest expiry sells first. Check actual batches on the shelf.
 
 ## What runs on the phone

@@ -45,7 +45,23 @@ with sync_playwright() as pw:
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert not errors, errors
     print("Mobile bill, payment, balance after reload and report passed")
+    page.add_init_script("""
+        let attempts = 0;
+        navigator.storage.persisted = async () => false;
+        navigator.storage.estimate = async () => { throw Error("unavailable") };
+        navigator.storage.persist = async () => {
+            if (++attempts === 1) throw Error("blocked");
+            return attempts === 3;
+        };
+    """)
     page.goto("http://localhost:4173/more")
+    for message in ["Could not verify storage protection", "The browser declined protection",
+                    "Protection against automatic cleanup is on"]:
+        click("Request storage protection")
+        see(message)
+    click("Hinglish")
+    see("Device ka storage")
+    click("English")
     click("Password-protected backup")
     page.locator('input[type=password]').fill("example test password")
     with page.expect_download() as export:
@@ -74,6 +90,7 @@ with sync_playwright() as pw:
     page.goto("http://localhost:4173/more")
     page.get_by_text("Larger text",exact=True).click()
     click("हिन्दी")
+    see("डिवाइस का स्टोरेज")
     page.wait_for_timeout(500)
     page.goto("http://localhost:4173/book")
     see("नया बिल")

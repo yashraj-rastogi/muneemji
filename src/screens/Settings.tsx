@@ -1,3 +1,4 @@
+import { StoragePanel } from '../components/StoragePanel';
 import { changeShopType } from '../db/shopType';
 import { BackupPanel } from '../components/BackupPanel';
 import React, { useState, useEffect } from 'react';
@@ -13,7 +14,6 @@ import {
   Database,
   Info,
   Heart,
-  HardDrive,
   CheckCircle2,
   RotateCcw,
   Bell,
@@ -33,8 +33,6 @@ export const Settings: React.FC = () => {
   const [shopName, setShopName] = useState('');
   const [shopType, setShopType] = useState<ShopType>('kirana');
   const [demoStatus, setDemoStatus] = useState<string>('');
-  const [isPersisted, setIsPersisted] = useState<boolean>(false);
-  const [storageUsage, setStorageUsage] = useState<string>('');
   const [isNotifSupported, setIsNotifSupported] = useState<boolean>(true);
   const [notifPermission, setNotifPermission] = useState<string>('default');
   const [testStatus, setTestStatus] = useState<string>('');
@@ -45,20 +43,6 @@ export const Settings: React.FC = () => {
     setIsNotifSupported(isNotificationSupported());
     setNotifPermission(getNotificationPermission());
 
-    // Check storage persistence
-    if (typeof navigator !== 'undefined' && navigator.storage) {
-      if (navigator.storage.persisted) {
-        navigator.storage.persisted().then(setIsPersisted);
-      }
-      if (navigator.storage.estimate) {
-        navigator.storage.estimate().then((est) => {
-          if (est.usage) {
-            const kb = Math.round(est.usage / 1024);
-            setStorageUsage(`${kb} KB`);
-          }
-        });
-      }
-    }
   }, []);
 
   const handleNameBlur = async () => {
@@ -123,14 +107,6 @@ export const Settings: React.FC = () => {
     }
     setNotifPermission(getNotificationPermission());
     setTimeout(() => setTestStatus(''), 4000);
-  };
-
-  const handleRequestPersistence = async () => {
-    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
-      const granted = await navigator.storage.persist();
-      setIsPersisted(granted);
-      triggerHaptic(10);
-    }
   };
 
   return (
@@ -386,36 +362,8 @@ export const Settings: React.FC = () => {
           )}
         </div>
 
+        <StoragePanel />
         <BackupPanel />
-        {/* Storage & Offline Status */}
-        <div className="p-4 rounded-3xl bg-surface border border-line shadow-xs space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-ink-muted uppercase tracking-wider">
-            <HardDrive className="w-4 h-4 text-ink-muted" />
-            <span>On-Device Storage</span>
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-ink">
-            <span>Storage Used:</span>
-            <span className="font-bold tabular-nums">{storageUsage || 'Active (IndexedDB)'}</span>
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-ink">
-            <span>Persistent Protection:</span>
-            <span className={isPersisted ? 'text-success font-bold' : 'text-warning font-semibold'}>
-              {isPersisted ? 'Guaranteed ✓' : 'Standard'}
-            </span>
-          </div>
-
-          {!isPersisted && (
-            <button
-              type="button"
-              onClick={handleRequestPersistence}
-              className="text-xs font-semibold text-brand-dark hover:underline pt-1 block"
-            >
-              Protect database from browser cleanup →
-            </button>
-          )}
-        </div>
 
         {/* About & Open Source Credits */}
         <div className="p-4 rounded-3xl bg-surface border border-line shadow-xs space-y-3">
