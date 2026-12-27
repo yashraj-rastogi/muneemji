@@ -1,4 +1,7 @@
 {
+  "book.print": "Print / Save as PDF",
+  "book.original": "Original bill",
+  "book.less": "Discount",
   "storage.title": "Device storage",
   "storage.used": "About {kb} KB used",
   "storage.checking": "Checking storage…",

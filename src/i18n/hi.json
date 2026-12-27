@@ -1,4 +1,7 @@
 {
+  "book.print": "प्रिंट करें / PDF में सहेजें",
+  "book.original": "मूल बिल",
+  "book.less": "छूट",
   "storage.title": "डिवाइस का स्टोरेज",
   "storage.used": "लगभग {kb} KB इस्तेमाल हुआ",
   "storage.checking": "स्टोरेज जाँच रहे हैं…",

@@ -1,4 +1,7 @@
 {
+  "book.print": "Print / PDF save karein",
+  "book.original": "Original bill",
+  "book.less": "Chhoot",
   "storage.title": "Device ka storage",
   "storage.used": "Lagbhag {kb} KB istemaal hua",
   "storage.checking": "Storage check ho raha hai…",

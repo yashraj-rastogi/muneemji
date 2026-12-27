@@ -1,3 +1,4 @@
+import { PrintReceipt } from '../components/PrintReceipt';
 import { useState, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AppShell } from '../components/AppShell';
@@ -198,6 +199,7 @@ export default function Book() {
       store,
       e.kind.toUpperCase() + ' · ' + stamp(e),
       '#' + e.id.slice(0, 8),
+      e.kind === 'refund' && e.against ? label('book.original') + ' #' + e.against.slice(0, 8) : '',
       e.party,
       ...e.lines.map(
         (l) =>
@@ -213,7 +215,7 @@ export default function Book() {
           ' = ' +
           money(value(l)),
       ),
-      e.discount ? 'Discount ' + money(e.discount) : '',
+      e.discount ? label('book.less') + ' ' + money(e.discount) : '',
       money(e.total) + ' · ' + (e.kind === 'order' ? 'Requested' : e.mode),
     ]
       .filter(Boolean)
@@ -730,6 +732,7 @@ export default function Book() {
                   >
                     {label('book.receipt')}
                   </button>
+                    {(e.kind === 'bill' || e.kind === 'refund') && <PrintReceipt text={receipt(e)} />}
                   {follow(e)}
                 </section>
               );
