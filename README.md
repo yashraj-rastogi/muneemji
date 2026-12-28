@@ -38,6 +38,8 @@ Use **More → Check a backup** before you switch phones. Enter the password fir
 
 Under **More → Device storage**, request protection against automatic cleanup if your browser supports it. Review any listed photos before switching devices. Photos are excluded from both encrypted and plain backups.
 
+Backup checks reconcile each customer and supplier separately. If local balances fail validation, keep the original device and the last working backup. The encrypted repair copy preserves the records for investigation and cannot be restored directly.
+
 Bills with explicit pricing quantities use backup version 3. Update the receiving device before restoring. Inventory-only v1 and standard-price v2 files remain supported. Automatic stock rotation assumes the earliest expiry sells first. Check actual batches on the shelf.
 
 ## What runs on the phone

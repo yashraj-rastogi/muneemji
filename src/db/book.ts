@@ -1,3 +1,4 @@
+import { balanceChange } from '../domain/balances';
 import { quoteRefund } from '../domain/refunds';
 import { db } from './schema';
 import { entrySchema, priceBasis, subtotal, type Entry } from '../domain/trade';
@@ -7,28 +8,7 @@ import { phoneNumber } from '../domain/share';
 export function balance(entries: Entry[], party: string, supplier = false) {
   return entries
     .filter((e) => e.party === party)
-    .reduce((n, e) => {
-      if (supplier)
-        return (
-          n +
-          (e.kind === 'delivery'
-            ? e.total
-            : ['payment', 'purchaseReturn'].includes(e.kind)
-              ? -e.total
-              : 0)
-        );
-      if (e.kind === 'collection') return n - e.total;
-      return (
-        n +
-        (e.mode !== 'Credit'
-          ? 0
-          : e.kind === 'bill'
-            ? e.total
-            : e.kind === 'refund'
-              ? -e.total
-              : 0)
-      );
-    }, 0);
+    .reduce((n, e) => n + balanceChange(e, supplier), 0);
 }
 
 export function post(input: Entry) {

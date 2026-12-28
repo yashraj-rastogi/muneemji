@@ -173,12 +173,12 @@ export function validateBackup(input: unknown) {
   return data;
 }
 
-export async function snapshot() {
+async function readRecords() {
   if (inDemo) throw new Error('Demo');
   return db.transaction('r', db.tables, async () => {
     const book = await db.book.toArray();
     const hasRates = book.some(e => e.lines.some(l => l.priceQty));
-    return validateBackup({
+    return {
       format: 'MuneemJi',
       version: hasRates ? 3 : book.length ? 2 : 1,
       created: Date.now(),
@@ -188,8 +188,18 @@ export async function snapshot() {
       barcodes: await db.barcodes.toArray(),
       book,
       settings: await db.settings.toArray(),
-    });
+    };
   });
+}
+
+export async function snapshot() {
+  return validateBackup(await readRecords());
+}
+
+// Keep recovery copies separate from restorable files and normal export reminders.
+export async function recoveryCopy(pass: string) {
+  const { seal } = await import('../services/vault');
+  return seal({ format: 'MuneemJi-review-only', records: await readRecords() }, pass);
 }
 
 export async function restore(input: unknown) {

@@ -1,4 +1,8 @@
 {
+  "backup.balanceError": "Check customer and supplier balances. No records changed.",
+  "backup.reviewHint": "Keep this device intact. Enter a password above to save records for repair. This copy cannot be restored directly.",
+  "backup.review": "Save encrypted repair copy",
+  "backup.reviewSaved": "Repair copy requested. Keep your last working backup.",
   "rate.heading": "One-tap pricing · ₹",
   "rate.price": "Selling price",
   "rate.quantity": "For quantity ({unit})",
