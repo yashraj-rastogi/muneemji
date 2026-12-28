@@ -39,7 +39,7 @@ const modes = ['Cash', 'UPI', 'Credit'] as const;
 type Tab = (typeof tabs)[number];
 const stamp = (e: Entry) => new Date(e.at).toLocaleString('en-IN');
 const unit = (l: Line) =>
-  l.unit === 'pcs' ? 'piece' : l.unit === 'g' ? 'kg' : 'L';
+  l.priceQty ? l.priceQty + ' ' + l.unit : l.unit === 'pcs' ? 'piece' : l.unit === 'g' ? 'kg' : 'L';
 
 export default function Book() {
   const { lang, t: label } = useTranslation();
@@ -371,9 +371,8 @@ export default function Book() {
                             name: i.names[lang],
                             unit: i.baseUnit,
                             qty: i.defaultSaleQty,
-                            price:
-                              (order ? i.costPricePaise : i.sellPricePaise) ||
-                              0,
+                            price: (order ? i.costPricePaise : i.saleRate?.amount ?? i.sellPricePaise) ?? 0,
+                            priceQty: order ? undefined : i.saleRate?.quantity,
                             cost: i.costPricePaise,
                           },
                         ]);
@@ -449,7 +448,7 @@ export default function Book() {
                   {money(value(l))}{' '}
                   {items.find((i) => i.id === l.item)?.mrpPaise
                     ? ' · MRP ' +
-                      money(items.find((i) => i.id === l.item)!.mrpPaise!)
+                      money(items.find((i) => i.id === l.item)!.mrpPaise!) + '/' + unit({ ...l, priceQty: undefined })
                     : ''}
                 </p>
               </section>

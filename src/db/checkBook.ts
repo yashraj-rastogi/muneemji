@@ -55,6 +55,7 @@ export function checkBook(data: Backup) {
       if (
         !original ||
         original.price !== line.price ||
+        original.priceQty !== line.priceQty ||
         qty > original.qty ||
         (e.kind === 'refund' && original.cost !== line.cost)
       )
