@@ -1,3 +1,4 @@
+import { BalanceError } from '../domain/balances';
 import { useState } from 'react';
 import { useTranslation } from '../i18n';
 import { inDemo } from '../db/schema';
@@ -10,6 +11,7 @@ export function BackupPanel({ welcome = false }: { welcome?: boolean }) {
   const [last, exported] = useState(() =>
     Number(localStorage.getItem('mj.lastExport')),
   );
+  const [needsReview, setNeedsReview] = useState(false);
   const [checking, setChecking] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [readPass, setReadPass] = useState('');
@@ -18,33 +20,35 @@ export function BackupPanel({ welcome = false }: { welcome?: boolean }) {
   const [message, setMessage] = useState('');
   if (inDemo) return null;
 
-  const download = async (inventory: boolean, locked = false) => {
+  const download = async (inventory: boolean, locked = false, recovery = false) => {
     try {
-      const { snapshot, csv } = await import('../db/backup');
-      const data = await snapshot();
-      const payload = locked
+      const { snapshot, csv, recoveryCopy } = await import('../db/backup');
+      const data = recovery ? undefined : await snapshot();
+      const payload = !data ? await recoveryCopy(pass) : locked
         ? await (await import('../services/vault')).seal(data, pass)
         : data;
       const link = document.createElement('a');
       link.href = URL.createObjectURL(
-        new Blob([inventory ? '\uFEFF' + csv(data) : JSON.stringify(payload)], {
+        new Blob([inventory && data ? '\uFEFF' + csv(data) : JSON.stringify(payload)], {
           type: inventory ? 'text/csv' : 'application/json',
         }),
       );
       link.download =
         'MuneemJi-' +
-        data.created +
+        (data?.created ?? 'review-' + Date.now()) +
         (inventory ? '.csv' : locked ? '.locked.json' : '.json');
       link.click();
-      if (!inventory) {
+      if (data && !inventory) {
+        setNeedsReview(false);
         localStorage.setItem('mj.lastExport', String(data.created));
         exported(data.created);
       }
       if (locked) password('');
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-      setMessage('');
-    } catch {
-      setMessage(t('backup.error'));
+      setMessage(recovery ? t('backup.reviewSaved') : '');
+    } catch (error) {
+      if (error instanceof BalanceError) setNeedsReview(true);
+      setMessage(t(error instanceof BalanceError ? 'backup.balanceError' : 'backup.error'));
     }
   };
 
@@ -62,7 +66,7 @@ export function BackupPanel({ welcome = false }: { welcome?: boolean }) {
         </p>
       )}
       {!welcome && (
-        <details>
+        <details key={String(needsReview)} open={needsReview}>
           <summary className="py-3 font-bold">
             Password-protected backup
           </summary>
@@ -85,6 +89,15 @@ export function BackupPanel({ welcome = false }: { welcome?: boolean }) {
           >
             Save encrypted copy
           </button>
+          {needsReview && (
+            <div className="space-y-2">
+              <p>{t('backup.reviewHint')}</p>
+              <button disabled={pass.length < 12} className="w-full min-h-14 font-bold text-brand-dark disabled:opacity-40"
+                onClick={() => download(false, true, true)}>
+                {t('backup.review')}
+              </button>
+            </div>
+          )}
         </details>
       )}
       {!welcome && (
@@ -216,8 +229,8 @@ export function BackupPanel({ welcome = false }: { welcome?: boolean }) {
                   ),
                 );
                 setReadPass('');
-              } catch {
-                setMessage(t('backup.badFile'));
+              } catch (error) {
+                setMessage(t(error instanceof BalanceError ? 'backup.balanceError' : 'backup.badFile'));
               } finally {
                 setChecking(false);
               }

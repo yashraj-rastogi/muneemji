@@ -1,4 +1,8 @@
 {
+  "backup.balanceError": "Customer aur supplier ka balance check karein. Koi record nahi badla.",
+  "backup.reviewHint": "Device ka data na mitayein. Repair ke liye upar password daalein. Yeh copy seedhe restore nahi hogi.",
+  "backup.review": "Encrypted repair copy save karein",
+  "backup.reviewSaved": "Repair copy request ho gayi. Pichhla sahi backup rakhein.",
   "rate.heading": "One-tap ki keemat · ₹",
   "rate.price": "Selling price",
   "rate.quantity": "Itni quantity ke liye ({unit})",

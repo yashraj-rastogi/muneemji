@@ -1,8 +1,10 @@
+import { checkBalances } from '../domain/balances';
 import type { Backup } from './backup';
 import { subtotal, type Entry, type Line } from '../domain/trade';
 
 // Backup arrays are in database key order, not necessarily transaction order.
 export function checkBook(data: Backup) {
+  checkBalances(data.book);
   const documents = new Map(data.book.map((e) => [e.id, e]));
   const units = new Map(data.items.map((i) => [i.id, i.baseUnit]));
   const expected = new Map<string, Map<string, number>>();
@@ -55,6 +57,7 @@ export function checkBook(data: Backup) {
       if (
         !original ||
         original.price !== line.price ||
+        original.priceQty !== line.priceQty ||
         qty > original.qty ||
         (e.kind === 'refund' && original.cost !== line.cost)
       )

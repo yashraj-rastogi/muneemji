@@ -10,7 +10,7 @@ const count = z.number().int().nonnegative();
 const text = z.string().max(500);
 const shape = z.object({
   format: z.literal('MuneemJi'),
-  version: z.union([z.literal(1), z.literal(2)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   created: count,
   items: z.array(
     z.object({
@@ -108,7 +108,8 @@ export type Backup = z.infer<typeof shape>;
 export function validateBackup(input: unknown) {
   const data = shape.parse(input);
   if (
-    (data.version === 2 && !data.book.length) ||
+    (data.version >= 2 && !data.book.length) ||
+    (data.version < 3 && data.book.some(e => e.lines.some(l => l.priceQty))) ||
     (data.version === 1 && data.book.length)
   )
     throw Error('Check backup version');
@@ -172,21 +173,33 @@ export function validateBackup(input: unknown) {
   return data;
 }
 
-export async function snapshot() {
+async function readRecords() {
   if (inDemo) throw new Error('Demo');
-  return db.transaction('r', db.tables, async () =>
-    validateBackup({
+  return db.transaction('r', db.tables, async () => {
+    const book = await db.book.toArray();
+    const hasRates = book.some(e => e.lines.some(l => l.priceQty));
+    return {
       format: 'MuneemJi',
-      version: (await db.book.count()) ? 2 : 1,
+      version: hasRates ? 3 : book.length ? 2 : 1,
       created: Date.now(),
       items: await db.items.toArray(),
       movements: await db.movements.toArray(),
       suppliers: await db.suppliers.toArray(),
       barcodes: await db.barcodes.toArray(),
-      book: await db.book.toArray(),
+      book,
       settings: await db.settings.toArray(),
-    }),
-  );
+    };
+  });
+}
+
+export async function snapshot() {
+  return validateBackup(await readRecords());
+}
+
+// Keep recovery copies separate from restorable files and normal export reminders.
+export async function recoveryCopy(pass: string) {
+  const { seal } = await import('../services/vault');
+  return seal({ format: 'MuneemJi-review-only', records: await readRecords() }, pass);
 }
 
 export async function restore(input: unknown) {

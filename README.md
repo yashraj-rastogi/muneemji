@@ -15,7 +15,7 @@ A phone-first stock notebook for small retailers. Record a sale with one tap, un
 
 ## Run a shop day
 
-1. Open **Stock** and select an item. Enter cost and optional MRP per piece, kilogram or litre. Set **One-tap pricing** here, in **+ Stock** or when creating a product. For example, enter ₹12 for 250 g and 500 g per tap. Each tap deducts 500 g and records ₹24. Leaving the price blank records only stock. Changes apply to future sales. Quick sales use the original ratio and round once per sale. The bill editor uses the equivalent price per piece, kilogram or litre rounded to paise. Use grams, millilitres or pieces for counts and distributor pack sizes. A stock count of zero means sold out. Skipped counts stay unknown. If you previously finished setup with “Sab Kaafi Hai”, recount those products once because the old release stored assumed quantities as counts.
+1. Open **Stock** and select an item. Enter cost and optional MRP per piece, kilogram or litre. Set **One-tap pricing** here, in **+ Stock** or when creating a product. For example, enter ₹12 for 250 g and 500 g per tap. Each tap deducts 500 g and records ₹24. Leaving the price blank records only stock. Changes apply to future sales. Quick sales use the original ratio and round once per sale. Bills preserve the original pricing quantity. A price entered on a bill applies only to that bill. Change future prices in Stock. Use grams, millilitres or pieces for counts and distributor pack sizes. A stock count of zero means sold out. Skipped counts stay unknown. If you previously finished setup with “Sab Kaafi Hai”, recount those products once because the old release stored assumed quantities as counts.
 2. Use **Sale** for quick stock deductions. Selling and cost prices are captured when available. For a multi-item transaction, use **Bills → Bill** instead. Adding the same purchase through both screens deducts stock twice. Confirm any external cash or UPI payment yourself.
 3. Choose **Credit** and a customer name to post to **Khata**. Use distinct names for different people. Record collections in Khata. **History** has downloadable receipts and partial or full bill returns. A credit return that exceeds the current outstanding balance requires reconciliation first.
 4. Save a purchase order under **Orders**. Under **History**, receive all or part of it. Receiving adds inventory and supplier dues. Payments go in **Khata → Suppliers**. A WhatsApp reorder draft alone creates no stock movement or order record.
@@ -38,7 +38,9 @@ Use **More → Check a backup** before you switch phones. Enter the password fir
 
 Under **More → Device storage**, request protection against automatic cleanup if your browser supports it. Review any listed photos before switching devices. Photos are excluded from both encrypted and plain backups.
 
-When a shop contains financial entries the backup uses version 2. Older inventory-only exports are still accepted. Automatic stock rotation assumes the earliest expiry sells first. Check actual batches on the shelf.
+Backup checks reconcile each customer and supplier separately. If local balances fail validation, keep the original device and the last working backup. The encrypted repair copy preserves the records for investigation and cannot be restored directly.
+
+Bills with explicit pricing quantities use backup version 3. Update the receiving device before restoring. Inventory-only v1 and standard-price v2 files remain supported. Automatic stock rotation assumes the earliest expiry sells first. Check actual batches on the shelf.
 
 ## What runs on the phone
 

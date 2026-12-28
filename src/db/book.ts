@@ -1,34 +1,14 @@
+import { balanceChange } from '../domain/balances';
 import { quoteRefund } from '../domain/refunds';
 import { db } from './schema';
-import { entrySchema, subtotal, type Entry } from '../domain/trade';
+import { entrySchema, priceBasis, subtotal, type Entry } from '../domain/trade';
 import { recordSale, recordStockIn } from './ledger';
 import { phoneNumber } from '../domain/share';
 
 export function balance(entries: Entry[], party: string, supplier = false) {
   return entries
     .filter((e) => e.party === party)
-    .reduce((n, e) => {
-      if (supplier)
-        return (
-          n +
-          (e.kind === 'delivery'
-            ? e.total
-            : ['payment', 'purchaseReturn'].includes(e.kind)
-              ? -e.total
-              : 0)
-        );
-      if (e.kind === 'collection') return n - e.total;
-      return (
-        n +
-        (e.mode !== 'Credit'
-          ? 0
-          : e.kind === 'bill'
-            ? e.total
-            : e.kind === 'refund'
-              ? -e.total
-              : 0)
-      );
-    }, 0);
+    .reduce((n, e) => n + balanceChange(e, supplier), 0);
 }
 
 export function post(input: Entry) {
@@ -109,7 +89,9 @@ export function post(input: Entry) {
       if (!item || item.baseUnit !== l.unit || item.archived)
         throw Error('Check product and unit');
       if(e.kind==='bill'){
-        if(item.mrpPaise && l.price>item.mrpPaise) throw Error('Price exceeds MRP for '+l.name);
+        const scale = l.unit === 'pcs' ? 1n : 1000n;
+        if (item.mrpPaise && BigInt(l.price) * scale > BigInt(item.mrpPaise) * BigInt(priceBasis(l)))
+          throw Error('Price exceeds MRP for '+l.name);
         l.cost=item.costPricePaise;
       }
       if (e.kind === 'delivery' || e.kind === 'purchaseReturn') {
@@ -144,8 +126,6 @@ export function post(input: Entry) {
         const row = await recordStockIn(l.item, l.qty);
         await db.movements.update(row.id, { note: 'book:' + e.id });
       }
-      if (e.kind === 'bill')
-        await db.items.update(l.item, { sellPricePaise: l.price, ...(item.sellPricePaise !== l.price ? { saleRate: undefined } : {}) });
       if (e.kind === 'delivery')
         await db.items.update(l.item, { costPricePaise: l.price });
     }
